@@ -13,7 +13,7 @@ import java.io.FileNotFoundException;
 
 /** Deja que otra app (WhatsApp, Gmail) lea el instalador copiado, y nada más. */
 public class ArchivoApp extends ContentProvider {
-    static final String NOMBRE = "Gastos.apk";
+    static final String NOMBRE = "MisFinanzas.apk";
     static final String TIPO = "application/vnd.android.package-archive";
     static final Uri URI = Uri.parse("content://io.github.facucorte.gastos.archivo/" + NOMBRE);
 

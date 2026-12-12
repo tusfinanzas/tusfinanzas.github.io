@@ -1,6 +1,6 @@
 {
-  "name": "Control Financiero",
-  "short_name": "Gastos",
+  "name": "Mis finanzas",
+  "short_name": "Mis finanzas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
