@@ -117,6 +117,14 @@
   .premiumCard { border: 1px dashed var(--line); }
   .premiumCard h4 { margin: 0 0 6px; }
   .avisos .row:last-child, #adLista .row:last-child { border-bottom: 0; }
+  .presu { font-size: 12.5px; margin-top: 2px; }
+  .presu.ok { color: var(--mute); } .presu.cerca { color: #b7791f; } .presu.pasado { color: var(--red); }
+  .bar.tope i { background: var(--green); } .bar.tope.cerca i { background: #e0a030; } .bar.tope.pasado i { background: var(--red); }
+  .bar.meta { height: 9px; } .bar.meta i { background: var(--green); }
+  .metaSumar { display: flex; gap: 6px; margin-top: 8px; }
+  .metaSumar input { flex: 1; min-width: 0; margin: 0; padding: 7px 10px; }
+  .metaSumar button { flex: none; }
+  .row.toca { cursor: pointer; }
   .estrella { display: inline-block; font-size: 11.5px; font-weight: 600; color: #8a6a00; background: #f6e7b0; border-radius: 99px; padding: 1px 8px; margin-left: 6px; }
   .adSwitch { border: 1px solid var(--line); background: transparent; color: var(--mute); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
   .adSwitch.on { background: #f6e7b0; color: #6b5200; border-color: #e6cf7a; font-weight: 600; }
@@ -271,6 +279,7 @@
         <button data-abre="bloqueFijos" data-sec="fijos" type="button" role="menuitem">📅 Gastos fijos</button>
         <button data-abre="bloqueCats" data-sec="categorias" type="button" role="menuitem">🏷 Gastos por categoría</button>
         <button data-abre="bloqueIng" data-sec="ingresos" type="button" role="menuitem">💼 Ingresos por origen</button>
+        <button id="abrirMetas" type="button" role="menuitem">🎯 Metas de ahorro</button>
         <button id="abrirGraficos" data-sec="graficos" type="button" role="menuitem">📊 Gráficos</button>
         <button id="exportar" type="button" role="menuitem">⬇ Exportar a Excel</button>
         <div class="sep" role="separator"></div>
@@ -297,7 +306,7 @@
   </section>
 
   <section id="avisos" class="avisos" hidden>
-    <h2>Por vencer</h2>
+    <h2>Avisos</h2>
     <ul class="card" id="avisosLista"></ul>
   </section>
 
@@ -351,6 +360,11 @@
   <h2>Gastos por categoría</h2>
   <div class="ley"><span>Este mes</span><span class="p" id="leyAnt">Mes pasado</span></div>
   <ul class="card" id="resumen"></ul>
+  <p style="text-align:center;margin:10px 0 0" id="presuNuevoBox"><button class="chip" id="presuNuevo" type="button">+ Poner un presupuesto</button></p>
+  <div class="card premiumCard" id="presuPromo" hidden style="margin-top:10px;padding:12px 14px">
+    <h4>⭐ Presupuesto por categoría con Premium</h4>
+    <p class="gNota" style="margin:0">Le ponés un tope por mes a cada categoría y la app te avisa cuando llegás al 80%. Por ahora Premium no se puede comprar desde la app.</p>
+  </div>
   </section>
 
   <section id="bloqueIng">
@@ -431,6 +445,14 @@
   <div class="lbl">Categoría</div>
   <div class="chips" id="fCats"></div>
   <div id="fBloqueCuenta"><div class="lbl">Se paga con</div><div class="chips" id="fCuentas"></div></div>
+  <label class="check" style="margin-top:10px"><input type="checkbox" id="fEnCuotas"> Es una compra en cuotas <span class="estrella" style="margin-left:0">⭐ Premium</span></label>
+  <div id="fCuotasCampos" hidden>
+    <label for="fCuotas">¿Cuántas cuotas son en total?</label>
+    <input id="fCuotas" type="number" inputmode="numeric" min="2" max="72" placeholder="Ej: 12">
+    <label for="fCuotasPag">¿Cuántas ya pagaste?</label>
+    <input id="fCuotasPag" type="number" inputmode="numeric" min="0" placeholder="0">
+    <p class="m" style="margin:6px 0 0">El monto de arriba es lo que pagás por cuota. Cuando se paga la última, deja de registrarse sola.</p>
+  </div>
   <p class="m" style="margin:12px 0 0">El día del vencimiento se registra solo como gasto. Si el día ya pasó este mes, empieza el mes que viene.</p>
   <button class="primary" id="fGuardar" type="button">Guardar</button>
   <div id="fMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
@@ -471,6 +493,42 @@
     <div class="estado" id="gElMsg" style="text-align:left;margin-top:8px"></div>
   </div>
   <div id="gLista"></div>
+</section>
+
+<section class="sheet" id="presuForm" hidden aria-label="Presupuesto">
+  <div class="head"><h3>Presupuesto por mes</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
+  <div class="lbl" style="margin-top:0">Categoría</div>
+  <div class="chips" id="prCats"></div>
+  <label for="prMonto">¿Cuánto querés gastar como máximo por mes?</label>
+  <div class="montoWrap"><span>$</span><input id="prMonto" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Presupuesto por mes"></div>
+  <button class="primary" id="prGuardar" type="button">Guardar</button>
+  <p style="text-align:center;margin:10px 0 0"><button class="chip" id="prQuitar" type="button" hidden>Quitar el presupuesto</button></p>
+  <div id="prMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
+</section>
+
+<section class="sheet" id="metas" hidden aria-label="Metas de ahorro">
+  <div class="head"><h3>Metas de ahorro</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
+  <div id="mtPromo" class="card premiumCard" hidden style="padding:12px 14px">
+    <h4>⭐ Metas de ahorro con Premium</h4>
+    <p class="gNota" style="margin:0">Armás metas como unas vacaciones o un fondo de emergencia, vas sumando lo que separás y la app te dice cuánto te falta por mes. Por ahora Premium no se puede comprar desde la app.</p>
+  </div>
+  <div id="mtCuerpo">
+    <p class="m" style="margin:-4px 2px 10px">Anotá lo que vas separando para cada meta. No mueve plata entre tus cuentas: solo lleva la cuenta.</p>
+    <ul class="card" id="mtLista"></ul>
+    <p style="text-align:center;margin:10px 0 0"><button class="chip" id="mtNueva" type="button">+ Nueva meta</button></p>
+  </div>
+</section>
+
+<section class="sheet" id="metaForm" hidden aria-label="Meta de ahorro">
+  <div class="head"><h3 id="mfTitulo">Nueva meta</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
+  <label for="mfNombre" style="margin-top:0">¿Para qué ahorrás?</label>
+  <input id="mfNombre" maxlength="40" autocomplete="off" placeholder="Ej: Vacaciones, Fondo de emergencia">
+  <label for="mfObjetivo">¿Cuánto querés juntar?</label>
+  <div class="montoWrap"><span>$</span><input id="mfObjetivo" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Objetivo"></div>
+  <label for="mfFecha">¿Para cuándo? (opcional)</label>
+  <input id="mfFecha" type="date">
+  <button class="primary" id="mfGuardar" type="button">Guardar</button>
+  <div id="mfMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
 </section>
 
 <section class="sheet" id="admin" hidden aria-label="Administrar">
@@ -606,7 +664,11 @@
     eliminarBanco: function (a) { return ['eliminar_banco', { p_id: a[0] }]; },
     adminUsuarios: function () { return ['admin_usuarios', {}]; },
     adminPremium: function (a) { return ['admin_premium', { p_user: a[0], p_premium: a[1] }]; },
-    exportarMovimientos: function () { return ['exportar_movimientos', {}]; }
+    exportarMovimientos: function () { return ['exportar_movimientos', {}]; },
+    guardarPresupuesto: function (a) { return ['guardar_presupuesto', { p_categoria: a[0], p_monto: a[1] }]; },
+    guardarMeta: function (a) { return ['guardar_meta', { p: a[0] }]; },
+    sumarMeta: function (a) { return ['sumar_meta', { p_id: a[0], p_monto: a[1] }]; },
+    eliminarMeta: function (a) { return ['eliminar_meta', { p_id: a[0] }]; }
   };
 
   // Los errores de red llevan e.red = true (sin señal): solo esos van a la cola.
@@ -808,8 +870,20 @@
     // Avisos (Premium): gastos fijos sin pagar que vencen en los próximos 3 días
     var vence = esPremium() ? (E.fijos || []).filter(function (f) { return !f.pagado && f.faltan >= 0 && f.faltan <= 3; }) : [];
     vence.sort(function (a, b) { return a.faltan - b.faltan; });
-    $('avisos').hidden = !vence.length;
+    var topes = esPremium() ? presupuestosUsados().filter(function (r) { return r.gastado >= r.tope * 0.8; }) : [];
+    topes.sort(function (a, b) { return b.gastado / b.tope - a.gastado / a.tope; });
+    $('avisos').hidden = !vence.length && !topes.length;
     var ul = $('avisosLista'); ul.textContent = '';
+    topes.forEach(function (r) {
+      var li = el('li', 'row toca'), pasado = r.gastado > r.tope;
+      li.appendChild(el('div', 'ico neg', ICONOS[r.categoria] || '🏷'));
+      var t = el('div', 't'); t.appendChild(el('span', 'c', r.categoria));
+      t.appendChild(el('span', 'm viejo', pasado ? 'Te pasaste ' + ARS.format(r.gastado - r.tope) + ' del presupuesto'
+        : 'Usaste el ' + Math.floor(r.gastado / r.tope * 100) + '% del presupuesto, te quedan ' + ARS.format(r.tope - r.gastado)));
+      li.appendChild(t); li.appendChild(el('div', 'a neg', Math.floor(r.gastado / r.tope * 100) + '%'));
+      li.onclick = function () { abrirSeccion('bloqueCats', 'Gastos por categoría'); };
+      ul.appendChild(li);
+    });
     vence.forEach(function (f) {
       var li = el('li', 'row'); li.style.cursor = 'pointer';
       li.appendChild(el('div', 'ico neg', ICONOS[f.categoria] || '📅'));
@@ -918,9 +992,26 @@
     renderLista();
   }
 
+  // Presupuestos con lo gastado este mes en cada categoría: [{ categoria, tope, gastado }]
+  function presupuestosUsados() {
+    return ((E && E.presupuestos) || []).map(function (p) {
+      var r = (E.resumen || []).filter(function (x) { return x.categoria.toLowerCase() === p.categoria.toLowerCase(); })[0];
+      return { categoria: r ? r.categoria : p.categoria, tope: Number(p.monto), gastado: r ? Math.max(0, r.gastado) : 0 };
+    });
+  }
+  function topeDe(cat) {
+    return ((E && E.presupuestos) || []).filter(function (p) { return p.categoria.toLowerCase() === cat.toLowerCase(); })[0] || null;
+  }
   function renderResumen() {
     var res = $('resumen'); res.textContent = '';
-    var lista = E.resumen || [];
+    var prem = esPremium();
+    $('presuNuevoBox').hidden = !prem; $('presuPromo').hidden = prem || !E;
+    var lista = (E.resumen || []).slice();
+    // Las categorías con presupuesto aparecen aunque este mes no tengan gastos
+    if (prem) (E.presupuestos || []).forEach(function (p) {
+      if (!lista.some(function (r) { return r.categoria.toLowerCase() === p.categoria.toLowerCase(); }))
+        lista.push({ categoria: p.categoria, gastado: 0, anterior: 0, devuelto: 0 });
+    });
     if (!lista.length) { res.appendChild(el('div', 'vacio', 'Todavía no hay gastos este mes.')); return; }
     var max = lista.reduce(function (m, r) { return Math.max(m, r.gastado, r.anterior || 0); }, 0) || 1;
     lista.forEach(function (r) {
@@ -936,6 +1027,16 @@
       var b1 = el('div', 'bar'), i1 = el('i'); i1.style.width = Math.max(0, r.gastado) / max * 100 + '%'; b1.appendChild(i1);
       var b2 = el('div', 'bar prev'), i2 = el('i'); i2.style.width = Math.max(0, r.anterior || 0) / max * 100 + '%'; b2.appendChild(i2);
       bars.appendChild(b1); bars.appendChild(b2); t.appendChild(bars);
+      var tp = prem ? topeDe(r.categoria) : null;
+      if (tp) {
+        var tope = Number(tp.monto), g = Math.max(0, r.gastado), pc = g / tope;
+        var clase = pc > 1 ? 'pasado' : pc >= 0.8 ? 'cerca' : 'ok';
+        var b3 = el('div', 'bar tope ' + clase), i3 = el('i'); i3.style.width = Math.min(1, pc) * 100 + '%'; b3.appendChild(i3);
+        bars.appendChild(b3);
+        t.appendChild(el('span', 'presu ' + clase, 'Presupuesto ' + ARS.format(tope) + ' · ' +
+          (pc > 1 ? 'te pasaste ' + ARS.format(g - tope) : 'te quedan ' + ARS.format(tope - g))));
+      }
+      if (prem) { li.className = 'row toca'; li.onclick = function () { abrirPresu(r.categoria); }; }
       li.appendChild(t);
       li.appendChild(el('div', 'a ' + (r.gastado > 0 ? 'neg' : 'mut'), plata(r.gastado)));
       res.appendChild(li);
@@ -1019,17 +1120,19 @@
   // Si se abre un formulario desde una sección (o desde Movimientos), al cerrarlo se vuelve ahí
   var volverA = null;
   function dejarPendiente() {
-    ['seccion', 'hist'].forEach(function (id) { if (!$(id).hidden) { volverA = id; $(id).hidden = true; } });
+    ['seccion', 'hist', 'metas'].forEach(function (id) { if (!$(id).hidden) { volverA = id; $(id).hidden = true; } });
   }
   function volver() {
     if (!volverA) return false;
     var id = volverA; volverA = null; abrirPanel(id);
     if (id === 'hist' && H) cargarHist(H.mes);
+    if (id === 'metas') renderMetas();
     return true;
   }
   function cerrarPaneles() { $('hist').hidden = true; $('precios').hidden = true; $('fijoForm').hidden = true;
     if (!$('apariencia').hidden) aplicarApariencia(AP);  // cerró sin guardar: vuelve a como estaba
     $('bancoForm').hidden = true; $('compartir').hidden = true; $('apariencia').hidden = true; $('graficos').hidden = true; $('admin').hidden = true;
+    $('presuForm').hidden = true; $('metaForm').hidden = true; $('metas').hidden = true;
     if (volver()) return;
     $('seccion').hidden = true;
     var cuerpo = $('secCuerpo'); while (cuerpo.firstChild) $('guarda').appendChild(cuerpo.firstChild);
@@ -1412,13 +1515,40 @@
     dona(c, partes, total, Math.round(partes[0].v / total * 100) + '%');
     c.appendChild(el('p', 'gNota', 'El número del medio es lo que tenés en ' + partes[0].n + '.' + (p.dolares > 0 ? ' Los dólares van al precio oficial de hoy.' : '')));
   }
+  // Gastos contra la inflación: cada mes pasado a pesos de hoy con el índice de precios del INDEC
+  function grafInflacion(c) {
+    var inf = G.inflacion, m = (inf && inf.meses) || [];
+    if (m.length < 2) { c.appendChild(el('div', 'vacio', 'Hace falta al menos un mes completo de gastos para comparar.')); return; }
+    var u = m[m.length - 2], a = m.length > 2 ? m[m.length - 3] : null;  // el último mes completo y el anterior
+    if (a && a.real > 0) {
+      var dif = (u.real - a.real) / a.real, b = el('b', null, Math.abs(Math.round(dif * 100)) + '% ' + (dif >= 0 ? 'más' : 'menos'));
+      b.style.color = dif > 0 ? 'var(--red)' : 'var(--green)';
+      var partes = ['En ' + nombreMes(u.mes, true) + ' gastaste ', b, ' que en ' + nombreMes(a.mes, true) + ', ya descontando la inflación.'];
+      if (u.realAnio > 0) {
+        var da = (u.real - u.realAnio) / u.realAnio;
+        partes.push(' Contra ' + nombreMes(u.mes, true) + ' del año pasado, ' + Math.abs(Math.round(da * 100)) + '% ' + (da >= 0 ? 'más.' : 'menos.'));
+      }
+      cap(c, partes);
+    } else cap(c, ['En ' + nombreMes(u.mes, true) + ' gastaste ', el('b', null, ARS.format(u.real)), ' en pesos de hoy.']);
+    barras(c, m, [{ clave: 'gastos', color: 'var(--prev)' }, { clave: 'real', color: 'var(--red)' }]);
+    var ley = el('div', 'ley'); ley.style.margin = '8px 2px 0';
+    ley.appendChild(el('span', 'p', 'Lo que pagaste')); ley.appendChild(el('span', null, 'En pesos de hoy')); c.appendChild(ley);
+    c.appendChild(el('p', 'gNota', 'Usa el índice de precios del INDEC hasta ' + (inf.ultimo ? nombreMes(inf.ultimo, true) + ' ' + inf.ultimo.slice(0, 4) : 'el último dato') +
+      '. Los meses que todavía no tienen índice se cuentan sin inflación. El mes actual va por la mitad.'));
+  }
   var GRAFICOS = [['dias', 'Gasto del mes día a día', grafDias], ['cats', 'Gastos por categoría', grafCats],
     ['plata', 'Cómo crece tu plata', grafPlata], ['meses', 'Ingresos y gastos por mes', grafMeses],
-    ['intereses', 'Intereses ganados por mes', grafIntereses], ['reparto', 'Dónde está tu plata', grafReparto]];
+    ['intereses', 'Intereses ganados por mes', grafIntereses], ['reparto', 'Dónde está tu plata', grafReparto],
+    ['inflacion', 'Gastos contra la inflación', grafInflacion]];
   var GRAFS_GRATIS = ['dias', 'cats', 'plata'];
+  // Los gráficos que ya se ofrecían cuando la persona eligió: uno nuevo aparece hasta que lo saque
+  var GRAFS_VIEJOS = ['dias', 'cats', 'plata', 'meses', 'intereses', 'reparto'];
   function grafsElegidos() {
     if (!esPremium()) return GRAFS_GRATIS.slice();  // sin Premium: los 3 de siempre, sin elegir
-    return Array.isArray(AP.graficos) ? AP.graficos : GRAFICOS.map(function (g) { return g[0]; });
+    if (!Array.isArray(AP.graficos)) return GRAFICOS.map(function (g) { return g[0]; });
+    var ofrecidos = leerLS('cf_grafs_ofrecidos') || GRAFS_VIEJOS;
+    return AP.graficos.concat(GRAFICOS.map(function (g) { return g[0]; }).filter(function (id) {
+      return ofrecidos.indexOf(id) < 0 && AP.graficos.indexOf(id) < 0; }));
   }
   function renderGraficos() {
     if ($('graficos').hidden) return;
@@ -1430,14 +1560,14 @@
       pc = el('div', 'card graf premiumCard');
       pc.appendChild(el('h4', null, '⭐ Más gráficos con Premium'));
       pc.appendChild(el('p', 'gNota', 'Con Premium sumás ' + GRAFICOS.filter(function (g) { return GRAFS_GRATIS.indexOf(g[0]) < 0; })
-        .map(function (g) { return g[1]; }).join(', ') + ', y elegís cuáles ver. Por ahora Premium no se puede comprar desde la app.'));
+        .map(function (g) { return g[1]; }).join(', ') + ', y elegís cuáles ver. También trae presupuesto por categoría, cuotas de tarjeta, metas de ahorro, avisos y exportar a Excel. Por ahora Premium no se puede comprar desde la app.'));
     }
     if (!ver.length) lista.appendChild(el('div', 'vacio', 'No elegiste ningún gráfico. Tocá “Elegir gráficos” para sumar los que quieras.'));
     ver.forEach(function (g) {
       var card = el('div', 'card graf'); card.appendChild(el('h4', null, g[1]));
       var c = el('div'); card.appendChild(c); lista.appendChild(card);
       var necesitaG = g[0] !== 'cats' && g[0] !== 'reparto';
-      if (!E || (necesitaG && (!G || !G.dias || (!G.meses && (g[0] === 'meses' || g[0] === 'intereses'))))) { c.appendChild(el('div', 'vacio', 'Cargando…')); return; }
+      if (!E || (necesitaG && (!G || !G.dias || (!G.meses && (g[0] === 'meses' || g[0] === 'intereses')) || (!G.inflacion && g[0] === 'inflacion')))) { c.appendChild(el('div', 'vacio', 'Cargando…')); return; }
       try { g[2](c); } catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
     });
     if (pc) lista.appendChild(pc);
@@ -1462,7 +1592,7 @@
     var m = $('gElMsg'), btn = $('gElGuardar');
     btn.disabled = true; m.textContent = 'Guardando…'; m.className = 'estado';
     api('guardarApariencia', [nuevo]).then(function (ap) {
-      btn.disabled = false; AP = ap; guardarLS('cf_apariencia', AP);
+      btn.disabled = false; AP = ap; guardarLS('cf_apariencia', AP); guardarLS('cf_grafs_ofrecidos', GRAFICOS.map(function (g) { return g[0]; }));
       if (E) { E.apariencia = AP; guardarLS('cf_estado', E); }
       abrirElegir(false); renderGraficos(); toast('Gráficos guardados');
     }, function (e) {
@@ -1472,6 +1602,124 @@
   }
   function abrirGraficos() { abrirElegir(false); abrirPanel('graficos'); $('graficos').scrollTop = 0; renderGraficos(); pedirGraficos(true); }
 
+
+  /* ---------- Presupuesto por categoría (Premium) ---------- */
+  var prCat = '';
+  function renderPresuForm() {
+    var cs = $('prCats'); cs.textContent = '';
+    var cats = (E.categorias || []).slice();
+    (E.resumen || []).forEach(function (r) { if (cats.indexOf(r.categoria) < 0 && r.categoria !== 'Sin categoría') cats.push(r.categoria); });
+    if (prCat && cats.indexOf(prCat) < 0) cats.push(prCat);
+    cats.forEach(function (c) {
+      var b = el('button', 'chip' + (c === prCat ? ' on' : ''), c + (topeDe(c) ? ' ✓' : '')); b.type = 'button';
+      b.onclick = function () { prCat = c; var tp = topeDe(c); $('prMonto').value = tp ? String(Number(tp.monto)).replace('.', ',') : ''; renderPresuForm(); };
+      cs.appendChild(b);
+    });
+    $('prQuitar').hidden = !(prCat && topeDe(prCat));
+  }
+  function abrirPresu(c) {
+    if (!esPremium()) { toast('El presupuesto por categoría es parte de Premium.'); return; }
+    if (c === 'Sin categoría') c = '';
+    dejarPendiente();
+    prCat = c || ''; var tp = c ? topeDe(c) : null;
+    $('prMonto').value = tp ? String(Number(tp.monto)).replace('.', ',') : '';
+    $('prMsg').textContent = '';
+    renderPresuForm(); abrirPanel('presuForm');
+    if (prCat) $('prMonto').focus();
+  }
+  function guardarPresu(quitar) {
+    var m = $('prMsg'), monto = quitar ? 0 : parseMonto($('prMonto').value);
+    if (!prCat) { m.textContent = 'Elegí una categoría.'; m.className = 'estado err'; return; }
+    if (!quitar && !(monto > 0)) { m.textContent = 'Ingresá un monto válido.'; m.className = 'estado err'; return; }
+    $('prGuardar').disabled = true; m.textContent = 'Guardando…'; m.className = 'estado';
+    api('guardarPresupuesto', [prCat, monto]).then(function (est) {
+      $('prGuardar').disabled = false; cerrarPaneles(); init(est); toast(quitar ? 'Presupuesto quitado' : 'Presupuesto guardado');
+    }, function (e) {
+      $('prGuardar').disabled = false;
+      m.textContent = e.red ? 'Sin señal: para guardar necesitás conexión.' : e.message; m.className = 'estado err';
+    });
+  }
+
+  /* ---------- Metas de ahorro (Premium) ---------- */
+  var metaEdit = null;
+  function abrirMetas() {
+    cerrarPaneles(); abrirPanel('metas'); $('metas').scrollTop = 0; renderMetas();
+  }
+  function fechaLarga(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function renderMetas() {
+    if (!E || $('metas').hidden) return;
+    var prem = esPremium();
+    $('mtPromo').hidden = prem; $('mtCuerpo').hidden = !prem;
+    var ul = $('mtLista'); ul.textContent = '';
+    var lista = E.metas || [];
+    if (!lista.length) ul.appendChild(el('div', 'vacio', 'Todavía no tenés metas. Armá la primera con “Nueva meta”.'));
+    lista.forEach(function (mt) {
+      var obj = Number(mt.objetivo), ah = Number(mt.ahorrado), falta = Math.max(0, obj - ah), pc = Math.min(1, ah / obj);
+      var li = el('li', 'row');
+      li.appendChild(el('div', 'ico pos', falta ? '🎯' : '🎉'));
+      var t = el('div', 't');
+      t.appendChild(el('span', 'c', mt.nombre));
+      t.appendChild(el('span', 'm', ARS.format(ah) + ' de ' + ARS.format(obj) + ' · ' + Math.floor(ah / obj * 100) + '%'));
+      var bars = el('div', 'bars'), b = el('div', 'bar meta'), i = el('i'); i.style.width = pc * 100 + '%'; b.appendChild(i); bars.appendChild(b); t.appendChild(bars);
+      var nota;
+      if (!falta) nota = '¡Meta cumplida!';
+      else if (mt.fecha) {
+        var h = E.hoy.split('-'), f = mt.fecha.split('-');
+        var meses = (+f[0] - +h[0]) * 12 + (+f[1] - +h[1]) + (+f[2] >= +h[2] ? 1 : 0);
+        nota = meses > 0 ? 'Para el ' + fechaLarga(mt.fecha) + ': te faltan ' + ARS.format(falta) + ', unos ' + ARS.format(Math.ceil(falta / meses)) + ' por mes'
+          : 'La fecha (' + fechaLarga(mt.fecha) + ') ya pasó: te faltan ' + ARS.format(falta);
+      } else nota = 'Te faltan ' + ARS.format(falta);
+      t.appendChild(el('span', 'm', nota));
+      var caja = el('div', 'metaSumar'), inp = el('input'); inp.inputMode = 'decimal'; inp.placeholder = '$ 0'; inp.setAttribute('aria-label', 'Monto para ' + mt.nombre);
+      var bs = el('button', 'chip on', 'Sumar'); bs.type = 'button';
+      var bq = el('button', 'chip', 'Sacar'); bq.type = 'button';
+      var mover = function (signo) {
+        var v = parseMonto(inp.value);
+        if (!(v > 0)) { toast('Ingresá un monto.'); inp.focus(); return; }
+        bs.disabled = bq.disabled = true;
+        api('sumarMeta', [mt.id, signo * v]).then(function (est) { init(est); renderMetas(); toast(signo > 0 ? 'Sumado a ' + mt.nombre : 'Sacado de ' + mt.nombre); },
+          function (e) { bs.disabled = bq.disabled = false; toast(e.red ? 'Sin señal: para guardar necesitás conexión.' : e.message); });
+      };
+      bs.onclick = function () { mover(1); }; bq.onclick = function () { mover(-1); };
+      caja.appendChild(inp); caja.appendChild(bs); caja.appendChild(bq); t.appendChild(caja);
+      var acts = el('div', 'acts');
+      var ed = el('button', null, 'Editar'); ed.type = 'button'; ed.onclick = function () { abrirMeta(mt); };
+      var d = el('button', null, 'Eliminar'); d.type = 'button'; d.onclick = function () { eliminarMeta(mt); };
+      acts.appendChild(ed); acts.appendChild(d); t.appendChild(acts);
+      li.appendChild(t);
+      ul.appendChild(li);
+    });
+  }
+  function abrirMeta(mt) {
+    dejarPendiente();
+    metaEdit = mt || null;
+    $('mfTitulo').textContent = mt ? 'Editar meta' : 'Nueva meta';
+    $('mfNombre').value = mt ? mt.nombre : '';
+    $('mfObjetivo').value = mt ? String(Number(mt.objetivo)).replace('.', ',') : '';
+    $('mfFecha').value = mt ? mt.fecha : '';
+    $('mfMsg').textContent = '';
+    abrirPanel('metaForm');
+    if (!mt) $('mfNombre').focus();
+  }
+  function guardarMeta() {
+    var m = $('mfMsg'), btn = $('mfGuardar');
+    var p = { nombre: $('mfNombre').value.trim(), objetivo: parseMonto($('mfObjetivo').value), fecha: $('mfFecha').value || null };
+    if (!p.nombre) { m.textContent = 'Ponele un nombre a la meta.'; m.className = 'estado err'; return; }
+    if (!(p.objetivo > 0)) { m.textContent = 'Ingresá cuánto querés juntar.'; m.className = 'estado err'; return; }
+    if (metaEdit) p.id = metaEdit.id;
+    btn.disabled = true; m.textContent = 'Guardando…'; m.className = 'estado';
+    api('guardarMeta', [p]).then(function (est) {
+      btn.disabled = false; cerrarPaneles(); init(est); renderMetas(); toast('Meta guardada');
+    }, function (e) {
+      btn.disabled = false;
+      m.textContent = e.red ? 'Sin señal: para guardar necesitás conexión.' : e.message; m.className = 'estado err';
+    });
+  }
+  function eliminarMeta(mt) {
+    if (!confirm('¿Eliminar la meta “' + mt.nombre + '”?')) return;
+    api('eliminarMeta', [mt.id]).then(function (est) { init(est); renderMetas(); toast('Meta eliminada'); },
+      function (e) { toast(e.red ? 'Sin señal: para eliminar necesitás conexión.' : e.message); });
+  }
 
   /* ---------- Administrar (solo la cuenta de administrador) ---------- */
   var AD = null;
@@ -1719,6 +1967,11 @@
       var m = el('span', 'm' + (!f.pagado && f.faltan >= 0 && f.faltan <= 3 ? ' viejo' : ''), cuando);
       if (mostrarCuenta(f.cuenta)) m.appendChild(el('span', 'cat', iconoCuenta(f.cuenta) + ' ' + nombreCuenta(f.cuenta)));
       t.appendChild(m);
+      if (f.cuotas) {
+        var quedan = f.cuotas - f.cuotasPagadas;
+        t.appendChild(el('span', 'm', 'Cuota ' + Math.min(f.cuotas, f.pagado ? f.cuotasPagadas : f.cuotasPagadas + 1) + ' de ' + f.cuotas +
+          (quedan > 0 ? ' · te quedan ' + quedan + (quedan === 1 ? ' cuota, ' : ' cuotas, ') + ARS.format(quedan * f.monto) : ' · es la última')));
+      }
       var acts = el('div', 'acts');
       var ed = el('button', null, 'Editar'); ed.type = 'button'; ed.onclick = function () { abrirFijo(f); };
       var d = el('button', null, 'Eliminar'); d.type = 'button'; d.onclick = function () { eliminarFijo(f); };
@@ -1753,6 +2006,10 @@
     $('fMonto').value = f ? String(f.monto).replace('.', ',') : '';
     $('fConcepto').value = f ? f.concepto : '';
     $('fDia').value = f ? f.dia : '';
+    $('fEnCuotas').checked = !!(f && f.cuotas);
+    $('fCuotas').value = f && f.cuotas ? f.cuotas : '';
+    $('fCuotasPag').value = f && f.cuotas ? f.cuotasPagadas : '';
+    $('fCuotasCampos').hidden = !$('fEnCuotas').checked;
     $('fMsg').textContent = '';
     renderFijoForm();
     abrirPanel('fijoForm');
@@ -1765,6 +2022,13 @@
     if (!(p.monto > 0)) { m.textContent = 'Ingresá un monto válido.'; m.className = 'estado err'; return; }
     if (!p.concepto) { m.textContent = 'Falta el concepto.'; m.className = 'estado err'; return; }
     if (!(p.dia >= 1 && p.dia <= 31 && p.dia === Math.floor(p.dia))) { m.textContent = 'El día tiene que ser entre 1 y 31.'; m.className = 'estado err'; return; }
+    p.cuotas = null;
+    if ($('fEnCuotas').checked) {
+      var ct = Number($('fCuotas').value), cp = Number($('fCuotasPag').value || 0);
+      if (!(ct >= 2 && ct <= 72 && ct === Math.floor(ct))) { m.textContent = 'Las cuotas tienen que ser entre 2 y 72.'; m.className = 'estado err'; return; }
+      if (!(cp >= 0 && cp < ct && cp === Math.floor(cp))) { m.textContent = 'Las cuotas pagadas tienen que ser menos que el total.'; m.className = 'estado err'; return; }
+      p.cuotas = ct; p.cuotasPagadas = cp;
+    }
     if (fijoEdit) p.id = fijoEdit.id;
     btn.disabled = true; m.textContent = 'Guardando…'; m.className = 'estado';
     var eraNuevo = !fijoEdit;
@@ -1891,6 +2155,17 @@
   $('abrirGraficos').onclick = abrirGraficos;
   $('exportar').onclick = exportarExcel;
   $('abrirAdmin').onclick = abrirAdmin;
+  $('abrirMetas').onclick = abrirMetas;
+  $('mtNueva').onclick = function () { abrirMeta(null); };
+  $('mfGuardar').onclick = guardarMeta;
+  $('presuNuevo').onclick = function () { abrirPresu(''); };
+  $('prGuardar').onclick = function () { guardarPresu(false); };
+  $('prQuitar').onclick = function () { guardarPresu(true); };
+  $('prMonto').addEventListener('keydown', function (e) { if (e.key === 'Enter') guardarPresu(false); });
+  $('fEnCuotas').onchange = function () {
+    if (this.checked && !esPremium()) { this.checked = false; toast('Las cuotas son parte de Premium.'); }
+    $('fCuotasCampos').hidden = !this.checked;
+  };
   $('adBuscar').addEventListener('input', renderAdmin);
   $('gElegir').onclick = function () { abrirElegir(true); };
   $('gElCancelar').onclick = function () { abrirElegir(false); };
@@ -1936,7 +2211,8 @@
   window.addEventListener('online', function () { if (SES) { enviarCola(); cargar(); } });
   // Al volver a la app desde segundo plano, trae los datos nuevos (ej. el interés de las 10:42)
   function nadaAbierto() { return $('sheet').hidden && $('hist').hidden && $('seccion').hidden && $('precios').hidden && $('fijoForm').hidden
-    && $('bancoForm').hidden && $('compartir').hidden && $('apariencia').hidden && $('graficos').hidden && $('admin').hidden; }
+    && $('bancoForm').hidden && $('compartir').hidden && $('apariencia').hidden && $('graficos').hidden && $('admin').hidden
+    && $('presuForm').hidden && $('metas').hidden && $('metaForm').hidden; }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && SES && nadaAbierto()) cargar(); });
   if ('serviceWorker' in navigator) {
     // Cuando se instala una versión nueva de la app, recarga una vez para mostrarla (si no hay un formulario abierto)
