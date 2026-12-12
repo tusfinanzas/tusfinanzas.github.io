@@ -101,6 +101,8 @@
   .ley { display: flex; gap: 14px; font-size: 12px; color: var(--mute); margin: -4px 2px 8px; }
   .ley span::before { content: ""; display: inline-block; width: 10px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: middle; background: var(--red); }
   .ley span.p::before { background: var(--prev); }
+  .ley2 { margin: 8px 2px 0; }
+  .ley span.i::before { background: var(--green); }
 
   /* gráficos (SVG hecho a mano, sin librerías) */
   .graf { padding: 12px 14px 14px; margin-bottom: 12px; }
@@ -395,9 +397,14 @@
 
 <section class="sheet" id="graficos" hidden aria-label="Gráficos">
   <div class="head"><h3>Gráficos</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
-  <div class="card graf"><h4>Gasto del mes día a día</h4><div id="gDias"></div></div>
-  <div class="card graf"><h4>Gastos por categoría</h4><div id="gCats"></div></div>
-  <div class="card graf"><h4>Cómo crece tu plata</h4><div id="gPlata"></div></div>
+  <p style="margin:-4px 0 12px"><button class="chip" id="gElegir" type="button">⚙ Elegir gráficos</button></p>
+  <div class="card graf" id="gElegirBox" hidden>
+    <h4>¿Qué gráficos querés ver?</h4>
+    <div id="gChecks"></div>
+    <div class="botones" style="margin-top:12px"><button class="chip" id="gElCancelar" type="button">Cancelar</button><button class="chip on" id="gElGuardar" type="button">Guardar</button></div>
+    <div class="estado" id="gElMsg" style="text-align:left;margin-top:8px"></div>
+  </div>
+  <div id="gLista"></div>
 </section>
 
 <section class="sheet" id="compartir" hidden aria-label="Pasar la app">
@@ -1029,7 +1036,7 @@
     gTimer = setTimeout(function () {
       if (!SES) return;
       api('getGraficos').then(function (g) { G = g; guardarLS('cf_graficos', g); renderGraficos(); },
-        function (e) { if (!G && !$('graficos').hidden) { var c = $('gDias'); c.textContent = ''; c.appendChild(el('div', 'vacio', e.red ? 'Sin señal: los gráficos necesitan conexión.' : e.message)); } });
+        function (e) { if (!$('graficos').hidden && (!G || !G.meses)) $('gLista').insertBefore(el('div', 'vacio', e.red ? 'Sin señal: algunos gráficos necesitan conexión.' : e.message), $('gLista').firstChild); });
     }, ya ? 0 : 400);
   }
   function sv(tag, at, padre) {
@@ -1060,19 +1067,26 @@
     cont.appendChild(p);
   }
   // Líneas sobre un eje: series = [{ v: [...], color, ancho, guiones }], n = cantidad de puntos del eje X
-  function lineas(svg, series, n, etiquetasX, area) {
-    var X0 = 52, X1 = 312, Y0 = 8, Y1 = 132;
-    var todos = area ? [] : [0]; series.forEach(function (s) { todos = todos.concat(s.v); });
+  var X0 = 52, X1 = 312, Y0 = 8, Y1 = 132;
+  // Dibuja las rayas del eje Y para esos valores y devuelve la función que pasa de monto a altura
+  function ejeY(svg, todos, conCero) {
+    todos = conCero ? todos.concat([0]) : todos.slice();
     var mx = Math.max.apply(null, todos), mn = Math.min.apply(null, todos);
-    if (mx === mn) { mx += 1; mn -= area ? 1 : 0; }
+    if (mx === mn) { mx += 1; mn -= conCero ? 0 : 1; }
     var paso = pasoRedondo((mx - mn) / 3), lo = Math.floor(mn / paso) * paso, hi = Math.ceil(mx / paso) * paso;
-    var x = function (i) { return X0 + (n <= 1 ? 0 : i * (X1 - X0) / (n - 1)); };
     var y = function (v) { return Y1 - (v - lo) / (hi - lo) * (Y1 - Y0); };
     for (var k = 0; lo + k * paso <= hi + paso / 2; k++) {
       var v = Math.round(lo + k * paso);
       sv('line', { x1: X0, x2: X1, y1: y(v), y2: y(v), 'class': v === 0 && lo < 0 ? 'cero' : 'eje' }, svg);
       svText(svg, X0 - 6, y(v) + 3, plataCorta(v), 'end');
     }
+    y.base = y(Math.max(lo, Math.min(0, hi)));
+    return y;
+  }
+  function lineas(svg, series, n, etiquetasX, area) {
+    var todos = []; series.forEach(function (s) { todos = todos.concat(s.v); });
+    var y = ejeY(svg, todos, !area);
+    var x = function (i) { return X0 + (n <= 1 ? 0 : i * (X1 - X0) / (n - 1)); };
     etiquetasX.forEach(function (e) { svText(svg, x(e[0]), 148, e[1], e[2] || 'middle'); });
     series.forEach(function (s) {
       if (!s.v.length) return;
@@ -1105,13 +1119,8 @@
     c.appendChild(el('p', 'gNota', 'Es el gasto acumulado: cada día suma lo anterior. Las devoluciones lo bajan.'));
   }
   var PALETA = ['var(--acento)', '#e8833a', '#8a63d2', '#2f9fd8', '#d64f8a', 'var(--prev)'];
-  function grafCats(c) {
-    var lista = ((E && E.resumen) || []).filter(function (r) { return r.gastado > 0; });
-    if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay gastos este mes.')); return; }
-    var total = lista.reduce(function (t, r) { return t + r.gastado; }, 0);
-    var top = lista.slice(0, 5).map(function (r) { return { n: r.categoria, v: r.gastado }; });
-    if (lista.length > 5) top.push({ n: 'Otras', v: lista.slice(5).reduce(function (t, r) { return t + r.gastado; }, 0) });
-    cap(c, ['En ' + (E ? E.mes.nombre : 'este mes') + ' gastaste ', el('b', null, ARS.format(total)), ' en ' + lista.length + (lista.length === 1 ? ' categoría.' : ' categorías.')]);
+  // Anillo con su lista al lado: partes = [{ n: nombre, v: monto }]
+  function dona(c, top, total, centro) {
     var box = el('div', 'dona');
     var svg = sv('svg', { viewBox: '0 0 120 120', role: 'img' });
     var R = 46, L = 2 * Math.PI * R, acum = 0;
@@ -1129,9 +1138,18 @@
       var b = el('b', null, Math.round(f * 100) + '% '); b.appendChild(el('small', null, '$ ' + plataCorta(t.v)));
       li.appendChild(b); ul.appendChild(li);
     });
-    var tt = svText(svg, 60, 64, Math.round(top[0].v / total * 100) + '%', 'middle');
+    var tt = svText(svg, 60, 64, centro, 'middle');
     tt.setAttribute('style', 'font-size:18px;font-weight:700;fill:var(--ink)');
     box.appendChild(svg); box.appendChild(ul); c.appendChild(box);
+  }
+  function grafCats(c) {
+    var lista = ((E && E.resumen) || []).filter(function (r) { return r.gastado > 0; });
+    if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay gastos este mes.')); return; }
+    var total = lista.reduce(function (t, r) { return t + r.gastado; }, 0);
+    var top = lista.slice(0, 5).map(function (r) { return { n: r.categoria, v: r.gastado }; });
+    if (lista.length > 5) top.push({ n: 'Otras', v: lista.slice(5).reduce(function (t, r) { return t + r.gastado; }, 0) });
+    cap(c, ['En ' + (E ? E.mes.nombre : 'este mes') + ' gastaste ', el('b', null, ARS.format(total)), ' en ' + lista.length + (lista.length === 1 ? ' categoría.' : ' categorías.')]);
+    dona(c, top, total, Math.round(top[0].v / total * 100) + '%');
     var neg = ((E && E.resumen) || []).filter(function (r) { return r.gastado < 0; }).map(function (r) { return r.categoria; });
     c.appendChild(el('p', 'gNota', 'El número del medio es lo que se lleva ' + top[0].n.toLowerCase() + '.' +
       (neg.length ? ' No entra' + (neg.length > 1 ? 'n ' : ' ') + neg.join(', ') + ': ahí te devolvieron más de lo que gastaste.' : '')));
@@ -1149,22 +1167,120 @@
     c.appendChild(svg);
     c.appendChild(el('p', 'gNota', 'Suma tus bancos y el efectivo al final de cada día. Los dólares y las inversiones no entran porque no hay precios guardados de días anteriores.'));
   }
+  var MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  // Los meses del último semestre, sin los del principio que todavía no tenían movimientos
+  function mesesConDatos() {
+    var m = (G && G.meses) || [], i = 0;
+    while (i < m.length - 1 && !m[i].gastos && !m[i].ingresos) i++;
+    return m.slice(i);
+  }
+  function nombreMes(mes, largo) { return (largo ? MESES_LARGOS : MESES_CORTOS)[+mes.split('-')[1] - 1]; }
+  // Barras por mes: series = [{ clave, color }], una barra de cada serie por mes
+  function barras(c, meses, series) {
+    var svg = svgBase(152), todos = [];
+    meses.forEach(function (m) { series.forEach(function (s) { todos.push(m[s.clave]); }); });
+    var y = ejeY(svg, todos, true), ancho = (X1 - X0) / meses.length;
+    var bw = Math.min(26, (ancho - 10) / series.length);
+    meses.forEach(function (m, i) {
+      var x0 = X0 + i * ancho + (ancho - bw * series.length) / 2;
+      series.forEach(function (s, j) {
+        var v = m[s.clave], top = Math.min(y(v), y.base), h = Math.max(1, Math.abs(y(v) - y.base));
+        sv('rect', { x: (x0 + j * bw + 1).toFixed(1), y: top.toFixed(1), width: (bw - 2).toFixed(1), height: h.toFixed(1), rx: 3, fill: s.color }, svg);
+      });
+      svText(svg, X0 + (i + 0.5) * ancho, 148, nombreMes(m.mes), 'middle');
+    });
+    c.appendChild(svg);
+  }
+  function grafMeses(c) {
+    var m = mesesConDatos(), u = m[m.length - 1];
+    if (!u) { c.appendChild(el('div', 'vacio', 'Todavía no hay movimientos.')); return; }
+    var dif = u.ingresos - u.gastos, b = el('b', null, ARS.format(Math.abs(dif)));
+    b.style.color = dif >= 0 ? 'var(--green)' : 'var(--red)';
+    cap(c, ['En ' + nombreMes(u.mes, true) + (dif >= 0 ? ' entraron ' : ' gastaste '), b, dif >= 0 ? ' más de lo que gastaste.' : ' más de lo que entró.']);
+    barras(c, m, [{ clave: 'ingresos', color: 'var(--green)' }, { clave: 'gastos', color: 'var(--red)' }]);
+    var ley = el('div', 'ley ley2'); ley.appendChild(el('span', 'i', 'Ingresos')); ley.appendChild(el('span', null, 'Gastos')); c.appendChild(ley);
+    c.appendChild(el('p', 'gNota', 'Los ingresos incluyen los intereses. Los gastos ya descuentan lo que te devolvieron.'));
+  }
+  function grafIntereses(c) {
+    var m = mesesConDatos(), u = m[m.length - 1];
+    var total = m.reduce(function (t, x) { return t + x.intereses; }, 0);
+    if (!total) { c.appendChild(el('div', 'vacio', 'Todavía no cobraste intereses.')); return; }
+    cap(c, ['Este mes llevás ', el('b', null, ARS.format(u.intereses)), ' de intereses. Desde ' + nombreMes(m[0].mes, true) + ' sumaste ', el('b', null, ARS.format(total)), '.']);
+    barras(c, m, [{ clave: 'intereses', color: 'var(--acento)' }]);
+    c.appendChild(el('p', 'gNota', 'Es lo que te pagaron las cuentas remuneradas cada mes. El mes actual sigue sumando día a día.'));
+  }
+  function grafReparto(c) {
+    if (!E) return;
+    var p = E.patrimonio || {}, partes = [];
+    (E.bancos || []).forEach(function (b) { if (b.saldo > 0) partes.push({ n: b.nombre, v: b.saldo }); });
+    if (!(E.bancos || []).length && p.banco > 0) partes.push({ n: 'Cuenta', v: p.banco });
+    if (p.efectivo > 0) partes.push({ n: 'Efectivo', v: p.efectivo });
+    if (p.dolares > 0) partes.push({ n: 'Dólares', v: p.dolares });
+    if (p.cartera > 0) partes.push({ n: 'Inversiones', v: p.cartera });
+    partes.sort(function (a, b) { return b.v - a.v; });
+    if (partes.length > 6) { var resto = partes.splice(5); partes.push({ n: 'Otros', v: resto.reduce(function (t, x) { return t + x.v; }, 0) }); }
+    var total = partes.reduce(function (t, x) { return t + x.v; }, 0);
+    if (!total) { c.appendChild(el('div', 'vacio', 'Todavía no hay plata cargada.')); return; }
+    cap(c, ['Hoy tenés ', el('b', null, ARS.format(total)), ' en total.']);
+    dona(c, partes, total, Math.round(partes[0].v / total * 100) + '%');
+    c.appendChild(el('p', 'gNota', 'El número del medio es lo que tenés en ' + partes[0].n + '.' + (p.dolares > 0 ? ' Los dólares van al precio oficial de hoy.' : '')));
+  }
+  var GRAFICOS = [['dias', 'Gasto del mes día a día', grafDias], ['cats', 'Gastos por categoría', grafCats],
+    ['plata', 'Cómo crece tu plata', grafPlata], ['meses', 'Ingresos y gastos por mes', grafMeses],
+    ['intereses', 'Intereses ganados por mes', grafIntereses], ['reparto', 'Dónde está tu plata', grafReparto]];
+  function grafsElegidos() { return Array.isArray(AP.graficos) ? AP.graficos : GRAFICOS.map(function (g) { return g[0]; }); }
   function renderGraficos() {
     if ($('graficos').hidden) return;
-    [['gDias', grafDias], ['gCats', grafCats], ['gPlata', grafPlata]].forEach(function (x) {
-      var c = $(x[0]); c.textContent = '';
-      if (!E || (!G || !G.dias) && x[1] !== grafCats) { c.appendChild(el('div', 'vacio', 'Cargando…')); return; }
-      try { x[1](c); } catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
+    var lista = $('gLista'), elegidos = grafsElegidos(); lista.textContent = '';
+    var ver = GRAFICOS.filter(function (g) { return elegidos.indexOf(g[0]) >= 0; });
+    if (!ver.length) lista.appendChild(el('div', 'vacio', 'No elegiste ningún gráfico. Tocá “Elegir gráficos” para sumar los que quieras.'));
+    ver.forEach(function (g) {
+      var card = el('div', 'card graf'); card.appendChild(el('h4', null, g[1]));
+      var c = el('div'); card.appendChild(c); lista.appendChild(card);
+      var necesitaG = g[0] !== 'cats' && g[0] !== 'reparto';
+      if (!E || (necesitaG && (!G || !G.dias || (!G.meses && (g[0] === 'meses' || g[0] === 'intereses'))))) { c.appendChild(el('div', 'vacio', 'Cargando…')); return; }
+      try { g[2](c); } catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
     });
   }
-  function abrirGraficos() { abrirPanel('graficos'); $('graficos').scrollTop = 0; renderGraficos(); pedirGraficos(true); }
+  // Elegir qué gráficos ver: se guarda en la cuenta, junto con la apariencia
+  var gElegidos = null;
+  function abrirElegir(si) {
+    $('gElegirBox').hidden = !si; $('gElegir').hidden = si; $('gElMsg').textContent = '';
+    if (!si) return;
+    gElegidos = grafsElegidos().slice();
+    var box = $('gChecks'); box.textContent = '';
+    GRAFICOS.forEach(function (g) {
+      var l = el('label', 'check'), i = el('input'); i.type = 'checkbox'; i.checked = gElegidos.indexOf(g[0]) >= 0;
+      i.onchange = function () {
+        gElegidos = GRAFICOS.map(function (x) { return x[0]; }).filter(function (id) { return id === g[0] ? i.checked : gElegidos.indexOf(id) >= 0; });
+      };
+      l.appendChild(i); l.appendChild(document.createTextNode(g[1])); box.appendChild(l);
+    });
+  }
+  function guardarElegidos() {
+    var nuevo = copiaAp(AP); nuevo.graficos = gElegidos.slice();
+    var m = $('gElMsg'), btn = $('gElGuardar');
+    btn.disabled = true; m.textContent = 'Guardando…'; m.className = 'estado';
+    api('guardarApariencia', [nuevo]).then(function (ap) {
+      btn.disabled = false; AP = ap; guardarLS('cf_apariencia', AP);
+      if (E) { E.apariencia = AP; guardarLS('cf_estado', E); }
+      abrirElegir(false); renderGraficos(); toast('Gráficos guardados');
+    }, function (e) {
+      btn.disabled = false;
+      m.textContent = e.red ? 'Sin señal: para guardar necesitás conexión.' : e.message; m.className = 'estado err';
+    });
+  }
+  function abrirGraficos() { abrirElegir(false); abrirPanel('graficos'); $('graficos').scrollTop = 0; renderGraficos(); pedirGraficos(true); }
 
   /* ---------- Apariencia ---------- */
   var AP = leerLS('cf_apariencia') || {}, apEdit = null;
   var SECCIONES = [['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
     ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio']];
   aplicarApariencia(AP);  // ahora que están las secciones, oculta las que eligió no ver
-  function copiaAp(a) { return { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() }; }
+  function copiaAp(a) { var c = { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() };
+    if (Array.isArray(a.graficos)) c.graficos = a.graficos.slice();
+    return c; }
   function abrirApariencia() { apEdit = copiaAp(AP); $('apMsg').textContent = ''; renderApariencia(); abrirPanel('apariencia'); }
   function chipsOpciones(cont, lista, actual, alElegir) {
     cont.textContent = '';
@@ -1442,6 +1558,9 @@
   $('abrirCompartir').onclick = abrirCompartir;
   $('abrirApariencia').onclick = abrirApariencia;
   $('abrirGraficos').onclick = abrirGraficos;
+  $('gElegir').onclick = function () { abrirElegir(true); };
+  $('gElCancelar').onclick = function () { abrirElegir(false); };
+  $('gElGuardar').onclick = guardarElegidos;
   $('apGuardar').onclick = guardarApariencia;
   $('cCopiar').onclick = copiarLink;
   $('cMandar').onclick = mandarLink;
