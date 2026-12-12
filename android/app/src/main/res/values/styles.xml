@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema claro u oscuro según el celu: la página usa eso para elegir sus colores -->
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/barra</item>
+        <item name="android:navigationBarColor">@color/barra</item>
+    </style>
+    <color name="fondo">#f3f5f2</color>
+    <color name="barra">#151a17</color>
+</resources>

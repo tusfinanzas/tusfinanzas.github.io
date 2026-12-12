@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// La versión sube sola en cada armado (número de corrida de GitHub Actions)
+// Arranca en 100 para que se instale encima de la versión que se armaba en el repo anterior
+def numero = 100 + ((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+
+android {
+    namespace 'io.github.facucorte.gastos'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.facucorte.gastos'
+        minSdk 24
+        targetSdk 34
+        versionCode numero
+        versionName "1.${numero}"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('FIRMA_ARCHIVO') ?: 'firma.jks')
+            storePassword System.getenv('FIRMA_CLAVE') ?: ''
+            keyAlias 'gastos'
+            keyPassword System.getenv('FIRMA_CLAVE') ?: ''
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
