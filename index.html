@@ -98,6 +98,23 @@
   .ley span::before { content: ""; display: inline-block; width: 10px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: middle; background: var(--red); }
   .ley span.p::before { background: var(--prev); }
 
+  /* gráficos (SVG hecho a mano, sin librerías) */
+  .graf { padding: 12px 14px 14px; }
+  .graf .seg { margin-bottom: 10px; }
+  .graf svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .graf svg text { fill: var(--mute); font-size: 10px; font-family: inherit; }
+  .graf .eje { stroke: var(--line); stroke-width: 1; }
+  .graf .cero { stroke: var(--prev); stroke-width: 1; stroke-dasharray: 2 3; }
+  .gCap { font-size: 14px; margin: 0 2px 8px; }
+  .gCap b { font-variant-numeric: tabular-nums; }
+  .gNota { font-size: 12px; color: var(--mute); margin: 8px 2px 0; }
+  .dona { display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: center; }
+  .dona ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+  .dona li { display: grid; grid-template-columns: 10px 1fr auto; gap: 7px; align-items: center; min-width: 0; }
+  .dona li i { width: 10px; height: 10px; border-radius: 3px; }
+  .dona li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dona li b { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .dona li small { color: var(--mute); font-weight: 400; }
   .pat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px 0 12px; }
   .pat div { background: var(--bg); border-radius: 12px; padding: 8px 10px; min-width: 0; }
   .pat span { display: block; font-size: 12px; color: var(--mute); }
@@ -253,6 +270,18 @@
   <h2>Movimientos recientes</h2>
   <ul class="card" id="lista"></ul>
   <p style="text-align:center;margin:10px 0 0"><button class="chip" id="verTodos" type="button">Ver todos los movimientos</button></p>
+  </section>
+
+  <section id="bloqueGraf" data-sec="graficos" hidden>
+  <h2>Gráficos</h2>
+  <div class="card graf">
+    <div class="seg" id="gSeg" role="tablist">
+      <button type="button" role="tab" data-g="dias" class="on" aria-selected="true">Día a día</button>
+      <button type="button" role="tab" data-g="cats" aria-selected="false">Categorías</button>
+      <button type="button" role="tab" data-g="plata" aria-selected="false">Tu plata</button>
+    </div>
+    <div id="gCuerpo"></div>
+  </div>
   </section>
 
   <section data-sec="categorias">
@@ -483,6 +512,7 @@
     eliminarGastoFijo: function (a) { return ['eliminar_gasto_fijo', { p_id: a[0] }]; },
     guardarBanco: function (a) { return ['guardar_banco', { p: a[0] }]; },
     guardarApariencia: function (a) { return ['guardar_apariencia', { p: a[0] }]; },
+    getGraficos: function () { return ['get_graficos', {}]; },
     eliminarBanco: function (a) { return ['eliminar_banco', { p_id: a[0] }]; }
   };
 
@@ -611,6 +641,7 @@
     if (!$('fecha').value) $('fecha').value = E.hoy;
     if (E.cuentas.indexOf(cuenta) < 0) cuenta = E.cuentas[0];
     render();
+    pedirGraficos();
   }
 
   // Envía de a uno los movimientos que quedaron en la cola. Se corta si sigue sin señal.
@@ -736,6 +767,7 @@
     renderBancos();
     renderEfectivo();
     renderFijos();
+    renderGraficos();
     renderResumen();
     renderIngresos();
     renderPatrimonio();
@@ -987,9 +1019,152 @@
       function (e) { toast(e.red ? 'Sin señal: para eliminar necesitás conexión.' : e.message); });
   }
 
+  /* ---------- Gráficos ---------- */
+  var G = leerLS('cf_graficos'), gVista = 'dias', gTimer = null;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  // Se piden después de cada cambio, pero agrupados: si cargás tres gastos seguidos va una sola consulta
+  function pedirGraficos() {
+    clearTimeout(gTimer);
+    gTimer = setTimeout(function () {
+      if (!SES) return;
+      api('getGraficos').then(function (g) { G = g; guardarLS('cf_graficos', g); renderGraficos(); }, function () {});
+    }, 400);
+  }
+  function sv(tag, at, padre) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in at) e.setAttribute(k, at[k]);
+    if (padre) padre.appendChild(e);
+    return e;
+  }
+  function svText(padre, x, y, txt, ancla) { var t = sv('text', { x: x, y: y, 'text-anchor': ancla || 'start' }, padre); t.textContent = txt; return t; }
+  // Montos cortos para los ejes: 120 mil, 1,2 M
+  function plataCorta(n) {
+    var a = Math.abs(n), s = n < 0 ? '−' : '';
+    if (a >= 1e6) return s + (a / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' M';
+    if (a >= 1e3) return s + Math.round(a / 1e3) + ' mil';
+    return s + Math.round(a);
+  }
+  // Paso "redondo" para las rayas del eje Y
+  function pasoRedondo(n) {
+    if (!(n > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(n))), f = n / p;
+    var r = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].filter(function (x) { return x >= f; })[0];
+    return r * p;
+  }
+  function svgBase(alto) { return sv('svg', { viewBox: '0 0 320 ' + alto, role: 'img' }); }
+  function cap(cont, partes) {
+    var p = el('p', 'gCap');
+    partes.forEach(function (x) { p.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+    cont.appendChild(p);
+  }
+  // Líneas sobre un eje: series = [{ v: [...], color, ancho, guiones }], n = cantidad de puntos del eje X
+  function lineas(svg, series, n, etiquetasX, area) {
+    var X0 = 52, X1 = 312, Y0 = 8, Y1 = 132;
+    var todos = area ? [] : [0]; series.forEach(function (s) { todos = todos.concat(s.v); });
+    var mx = Math.max.apply(null, todos), mn = Math.min.apply(null, todos);
+    if (mx === mn) { mx += 1; mn -= area ? 1 : 0; }
+    var paso = pasoRedondo((mx - mn) / 3), lo = Math.floor(mn / paso) * paso, hi = Math.ceil(mx / paso) * paso;
+    var x = function (i) { return X0 + (n <= 1 ? 0 : i * (X1 - X0) / (n - 1)); };
+    var y = function (v) { return Y1 - (v - lo) / (hi - lo) * (Y1 - Y0); };
+    for (var k = 0; lo + k * paso <= hi + paso / 2; k++) {
+      var v = Math.round(lo + k * paso);
+      sv('line', { x1: X0, x2: X1, y1: y(v), y2: y(v), 'class': v === 0 && lo < 0 ? 'cero' : 'eje' }, svg);
+      svText(svg, X0 - 6, y(v) + 3, plataCorta(v), 'end');
+    }
+    etiquetasX.forEach(function (e) { svText(svg, x(e[0]), 148, e[1], e[2] || 'middle'); });
+    series.forEach(function (s) {
+      if (!s.v.length) return;
+      var d = s.v.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
+      if (area) sv('path', { d: d + ' L' + x(s.v.length - 1).toFixed(1) + ' ' + Y1 + ' L' + X0 + ' ' + Y1 + ' Z',
+        fill: s.color, 'fill-opacity': 0.14, stroke: 'none' }, svg);
+      var at = { d: d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+      if (s.guiones) at['stroke-dasharray'] = '4 4';
+      sv('path', at, svg);
+      if (s.punto) sv('circle', { cx: x(s.v.length - 1), cy: y(s.v[s.v.length - 1]), r: 4, fill: s.color }, svg);
+    });
+  }
+  function grafDias(c) {
+    var d = G.dias, act = d.actual || [], ant = d.anterior || [];
+    var hoyV = act.length ? act[act.length - 1] : 0, antV = ant.length ? ant[Math.min(act.length, ant.length) - 1] : null;
+    var nomAnt = E && E.mesAnterior ? E.mesAnterior.nombre : 'el mes pasado';
+    var partes = hoyV >= 0 ? ['Llevás ', el('b', null, ARS.format(hoyV)), ' gastados en ' + (E ? E.mes.nombre : 'este mes') + '.']
+      : ['En ' + (E ? E.mes.nombre : 'este mes') + ' te devolvieron ', el('b', null, ARS.format(-hoyV)), ' más de lo que gastaste.'];
+    if (antV != null) partes.push(' En ' + nomAnt + ' a esta altura: ', el('b', null, plata(antV)), '.');
+    cap(c, partes);
+    var n = Math.max(d.diasMes || 31, ant.length);
+    var svg = svgBase(152);
+    lineas(svg, [{ v: ant, color: 'var(--prev)', ancho: 2, guiones: true }, { v: act, color: 'var(--red)', punto: true }], n,
+      [[0, '1'], [14, '15'], [n - 1, String(n)]]);
+    c.appendChild(svg);
+    var ley = el('div', 'ley'); ley.style.margin = '8px 2px 0';
+    ley.appendChild(el('span', null, 'Este mes'));
+    ley.appendChild(el('span', 'p', nomAnt.charAt(0).toUpperCase() + nomAnt.slice(1)));
+    c.appendChild(ley);
+    c.appendChild(el('p', 'gNota', 'Es el gasto acumulado: cada día suma lo anterior. Las devoluciones lo bajan.'));
+  }
+  var PALETA = ['var(--acento)', '#e8833a', '#8a63d2', '#2f9fd8', '#d64f8a', 'var(--prev)'];
+  function grafCats(c) {
+    var lista = ((E && E.resumen) || []).filter(function (r) { return r.gastado > 0; });
+    if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay gastos este mes.')); return; }
+    var total = lista.reduce(function (t, r) { return t + r.gastado; }, 0);
+    var top = lista.slice(0, 5).map(function (r) { return { n: r.categoria, v: r.gastado }; });
+    if (lista.length > 5) top.push({ n: 'Otras', v: lista.slice(5).reduce(function (t, r) { return t + r.gastado; }, 0) });
+    cap(c, ['En ' + (E ? E.mes.nombre : 'este mes') + ' gastaste ', el('b', null, ARS.format(total)), ' en ' + lista.length + (lista.length === 1 ? ' categoría.' : ' categorías.')]);
+    var box = el('div', 'dona');
+    var svg = sv('svg', { viewBox: '0 0 120 120', role: 'img' });
+    var R = 46, L = 2 * Math.PI * R, acum = 0;
+    sv('circle', { cx: 60, cy: 60, r: R, fill: 'none', stroke: 'var(--track)', 'stroke-width': 20 }, svg);
+    var ul = el('ul');
+    top.forEach(function (t, i) {
+      var f = t.v / total, col = PALETA[i % PALETA.length];
+      var arco = Math.max(0, f * L - (top.length > 1 ? 1.5 : 0));
+      sv('circle', { cx: 60, cy: 60, r: R, fill: 'none', stroke: col, 'stroke-width': 20,
+        'stroke-dasharray': arco.toFixed(2) + ' ' + (L - arco).toFixed(2), 'stroke-dashoffset': (-acum * L).toFixed(2),
+        transform: 'rotate(-90 60 60)' }, svg);
+      acum += f;
+      var li = el('li'), dot = el('i'); dot.style.background = col;
+      li.appendChild(dot); li.appendChild(el('span', null, t.n));
+      var b = el('b', null, Math.round(f * 100) + '% '); b.appendChild(el('small', null, '$ ' + plataCorta(t.v)));
+      li.appendChild(b); ul.appendChild(li);
+    });
+    var tt = svText(svg, 60, 64, Math.round(top[0].v / total * 100) + '%', 'middle');
+    tt.setAttribute('style', 'font-size:18px;font-weight:700;fill:var(--ink)');
+    box.appendChild(svg); box.appendChild(ul); c.appendChild(box);
+    var neg = ((E && E.resumen) || []).filter(function (r) { return r.gastado < 0; }).map(function (r) { return r.categoria; });
+    c.appendChild(el('p', 'gNota', 'El número del medio es lo que se lleva ' + top[0].n.toLowerCase() + '.' +
+      (neg.length ? ' No entra' + (neg.length > 1 ? 'n ' : ' ') + neg.join(', ') + ': ahí te devolvieron más de lo que gastaste.' : '')));
+  }
+  function grafPlata(c) {
+    var p = G.plata, v = (p && p.saldos) || [];
+    if (v.length < 2) { c.appendChild(el('div', 'vacio', 'Hace falta al menos un par de días de movimientos para ver cómo crece.')); return; }
+    var pa = p.desde.split('-'), ini = new Date(+pa[0], +pa[1] - 1, +pa[2]);
+    var dia = function (i) { var d = new Date(ini); d.setDate(d.getDate() + i); return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); };
+    var dif = v[v.length - 1] - v[0];
+    var b = el('b', null, ARS.format(Math.abs(dif))); b.style.color = dif >= 0 ? 'var(--green)' : 'var(--red)';
+    cap(c, ['Desde el ' + dia(0) + ' tu plata ' + (dif >= 0 ? 'creció ' : 'bajó '), b, '. Hoy tenés ', el('b', null, ARS.format(v[v.length - 1])), '.']);
+    var svg = svgBase(152), n = v.length;
+    lineas(svg, [{ v: v, color: 'var(--green)', punto: true }], n, [[0, dia(0), 'start'], [Math.floor((n - 1) / 2), dia(Math.floor((n - 1) / 2))], [n - 1, 'Hoy', 'end']], true);
+    c.appendChild(svg);
+    c.appendChild(el('p', 'gNota', 'Suma tus bancos y el efectivo al final de cada día. Los dólares y las inversiones no entran porque no hay precios guardados de días anteriores.'));
+  }
+  function renderGraficos() {
+    var sec = $('bloqueGraf');
+    if (!G || !G.dias) { sec.hidden = true; return; }
+    sec.hidden = false;
+    [].forEach.call($('gSeg').children, function (b) {
+      var on = b.getAttribute('data-g') === gVista; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var c = $('gCuerpo'); c.textContent = '';
+    try { ({ dias: grafDias, cats: grafCats, plata: grafPlata })[gVista](c); }
+    catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
+  }
+  [].forEach.call($('gSeg').children, function (b) {
+    b.onclick = function () { gVista = b.getAttribute('data-g'); renderGraficos(); };
+  });
+
   /* ---------- Apariencia ---------- */
   var AP = leerLS('cf_apariencia') || {}, apEdit = null;
-  var SECCIONES = [['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
+  var SECCIONES = [['graficos', 'Gráficos'], ['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
     ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio']];
   aplicarApariencia(AP);  // ahora que están las secciones, oculta las que eligió no ver
   function copiaAp(a) { return { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() }; }
