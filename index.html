@@ -54,10 +54,14 @@
   main { max-width: 480px; margin: 0 auto;
     padding: max(18px, env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); }
   .hi { margin: 0; font-size: 14px; color: var(--mute); }
+  h1, h2 { color: color-mix(in srgb, var(--acento) 78%, var(--ink)); }
   h1 { margin: 2px 0 16px; font-size: 26px; font-weight: 750; letter-spacing: -0.4px; }
   h2 { margin: 26px 2px 10px; font-size: 16px; font-weight: 700; }
 
-  .hero { background: var(--hero); color: var(--on-hero); border-radius: 22px; padding: 18px; }
+  /* el recuadro del resumen toma el color elegido en Apariencia, oscurecido para que el texto blanco se lea */
+  .hero { background: linear-gradient(140deg, color-mix(in srgb, var(--acento-claro) 62%, #000), color-mix(in srgb, var(--acento-claro) 34%, #000));
+    color: var(--on-hero); border-radius: 22px; padding: 18px; --hero-mute: rgba(255,255,255,.72); --hero-pos: #8ff5c6; --hero-neg: #ffb0ab; }
+  .hero .mini { background: rgba(255,255,255,.12); }
   .k { display: block; font-size: 13px; color: var(--hero-mute); }
   .big { margin: 4px 0 16px; font-size: 36px; font-weight: 750; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
