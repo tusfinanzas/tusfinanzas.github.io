@@ -264,11 +264,9 @@
         <div class="quien" id="quien"></div>
         <button data-abre="hist" data-sec="movimientos" type="button" role="menuitem">📋 Movimientos</button>
         <button data-abre="bloqueBancos" data-sec="bancos" type="button" role="menuitem">🏦 Tus bancos</button>
-        <button data-abre="bloqueEfe" data-sec="efectivo" type="button" role="menuitem">💵 Efectivo</button>
         <button data-abre="bloqueFijos" data-sec="fijos" type="button" role="menuitem">📅 Gastos fijos</button>
         <button data-abre="bloqueCats" data-sec="categorias" type="button" role="menuitem">🏷 Gastos por categoría</button>
         <button data-abre="bloqueIng" data-sec="ingresos" type="button" role="menuitem">💼 Ingresos por origen</button>
-        <button data-abre="bloquePat" data-sec="patrimonio" type="button" role="menuitem">💰 Patrimonio</button>
         <button id="abrirGraficos" data-sec="graficos" type="button" role="menuitem">📊 Gráficos</button>
         <div class="sep" role="separator"></div>
         <button id="abrirApariencia" type="button" role="menuitem">🎨 Apariencia</button>
@@ -292,6 +290,32 @@
     </div>
   </section>
 
+  <section id="bloquePat" data-sec="patrimonio" hidden>
+    <h2>Patrimonio</h2>
+    <div class="card">
+      <div class="patTotal"><span class="m">Total</span><b id="patTotal"></b></div>
+      <div class="warn" id="patWarn" hidden></div>
+      <div class="pat">
+        <div><span id="patBancoLbl">Cuenta</span><b id="patBanco"></b></div>
+        <div><span>Dólares</span><b id="patDol"></b><small id="patUsd"></small></div>
+        <div><span>Cartera</span><b id="patCart"></b></div>
+        <div id="patEfeBox" hidden><span>Efectivo</span><b id="patEfe"></b></div>
+      </div>
+      <p style="margin:0 0 12px"><button class="chip" id="abrirPrecios" type="button" hidden>Actualizar precios de la cartera</button></p>
+    </div>
+  </section>
+
+  <section id="bloqueEfe" data-sec="efectivo" hidden>
+    <h2>Efectivo</h2>
+    <div class="card">
+      <div class="row">
+        <div class="ico pos">💵</div>
+        <div class="t"><span class="c" id="efeSaldo"></span><span class="m" id="efeMes"></span></div>
+        <button class="chip" id="efeMover" type="button">Sacar o depositar</button>
+      </div>
+    </div>
+  </section>
+
   <section id="bloquePend" hidden>
     <h2>Sin enviar todavía</h2>
     <ul class="card" id="lista"></ul>
@@ -303,17 +327,6 @@
     <h2>Tus bancos</h2>
     <ul class="card" id="bancosLista"></ul>
     <p style="text-align:center;margin:10px 0 0"><button class="chip" id="bancoNuevo" type="button">+ Agregar banco</button></p>
-  </section>
-
-  <section id="bloqueEfe" hidden>
-    <h2>Efectivo</h2>
-    <div class="card">
-      <div class="row">
-        <div class="ico pos">💵</div>
-        <div class="t"><span class="c" id="efeSaldo"></span><span class="m" id="efeMes"></span></div>
-        <button class="chip" id="efeMover" type="button">Sacar o depositar</button>
-      </div>
-    </div>
   </section>
 
   <section id="bloqueFijos" hidden>
@@ -334,20 +347,6 @@
   <ul class="card" id="ingresos"></ul>
   </section>
 
-  <section id="bloquePat" hidden>
-    <h2>Patrimonio</h2>
-    <div class="card">
-      <div class="patTotal"><span class="m">Total</span><b id="patTotal"></b></div>
-      <div class="warn" id="patWarn" hidden></div>
-      <div class="pat">
-        <div><span id="patBancoLbl">Cuenta</span><b id="patBanco"></b></div>
-        <div><span>Dólares</span><b id="patDol"></b><small id="patUsd"></small></div>
-        <div><span>Cartera</span><b id="patCart"></b></div>
-        <div id="patEfeBox" hidden><span>Efectivo</span><b id="patEfe"></b></div>
-      </div>
-      <p style="margin:0 0 12px"><button class="chip" id="abrirPrecios" type="button" hidden>Actualizar precios de la cartera</button></p>
-    </div>
-  </section>
 
 </div>
 
@@ -447,7 +446,7 @@
   <div class="colores" id="apColor"></div>
   <div class="lbl">Tamaño de letra</div>
   <div class="chips" id="apLetra"></div>
-  <div class="lbl">Qué aparece en el menú</div>
+  <div class="lbl">Qué secciones ves</div>
   <div id="apSecs"></div>
   <button class="primary" id="apGuardar" type="button">Guardar</button>
   <div id="apMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
