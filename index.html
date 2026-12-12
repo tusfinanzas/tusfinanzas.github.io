@@ -230,8 +230,6 @@
     if (ap.tema === 'claro' || ap.tema === 'oscuro') r.setAttribute('data-tema', ap.tema); else r.removeAttribute('data-tema');
     if (ap.letra === 'grande') r.setAttribute('data-letra', 'grande'); else r.removeAttribute('data-letra');
     r.style.setProperty('--acento-claro', c[0]); r.style.setProperty('--acento-oscuro', c[1]);
-    var ocultar = ap.ocultar || [];
-    [].forEach.call(document.querySelectorAll('[data-sec]'), function (e) { e.classList.toggle('oculta', ocultar.indexOf(e.getAttribute('data-sec')) >= 0); });
   }
   try { aplicarApariencia(JSON.parse(localStorage.getItem('cf_apariencia'))); } catch (e) {}
 </script>
@@ -446,8 +444,6 @@
   <div class="colores" id="apColor"></div>
   <div class="lbl">Tamaño de letra</div>
   <div class="chips" id="apLetra"></div>
-  <div class="lbl">Qué secciones ves</div>
-  <div id="apSecs"></div>
   <button class="primary" id="apGuardar" type="button">Guardar</button>
   <div id="apMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
 </section>
@@ -1419,10 +1415,8 @@
 
   /* ---------- Apariencia ---------- */
   var AP = leerLS('cf_apariencia') || {}, apEdit = null;
-  var SECCIONES = [['movimientos', 'Movimientos'], ['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'],
-    ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio'], ['graficos', 'Gráficos']];
   aplicarApariencia(AP);  // ahora que están las secciones, oculta las que eligió no ver
-  function copiaAp(a) { var c = { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() };
+  function copiaAp(a) { var c = { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: [] };
     if (Array.isArray(a.graficos)) c.graficos = a.graficos.slice();
     return c; }
   function abrirApariencia() { apEdit = copiaAp(AP); $('apMsg').textContent = ''; renderApariencia(); abrirPanel('apariencia'); }
@@ -1444,17 +1438,6 @@
       b.style.background = COLORES[k][0]; b.setAttribute('aria-label', k); b.title = k;
       b.onclick = function () { cambiar('color')(k); };
       cc.appendChild(b);
-    });
-    var sc = $('apSecs'); sc.textContent = '';
-    SECCIONES.forEach(function (x) {
-      var l = el('label', 'check'), c = el('input'); c.type = 'checkbox';
-      c.checked = apEdit.ocultar.indexOf(x[0]) < 0;
-      c.onchange = function () {
-        apEdit.ocultar = apEdit.ocultar.filter(function (s) { return s !== x[0]; });
-        if (!c.checked) apEdit.ocultar.push(x[0]);
-        aplicarApariencia(apEdit);
-      };
-      l.appendChild(c); l.appendChild(document.createTextNode(x[1])); sc.appendChild(l);
     });
   }
   function guardarApariencia() {
