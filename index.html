@@ -184,6 +184,8 @@
   .mesNav .close:disabled { opacity: .35; cursor: default; }
   .balMes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
   .balMes div { background: var(--bg); border-radius: 14px; padding: 10px; }
+  .balMes .pos { color: var(--green); }
+  .balMes .neg { color: var(--red); }
   .balMes span { display: block; font-size: 12px; color: var(--mute); }
   .balMes b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .filtros { margin-top: 8px; }
@@ -969,8 +971,8 @@
   /* ---------- Historial ---------- */
   var H = null, hCuenta = '';
   function nombreMes(k) {
-    var p = k.split('-'); var s = new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('es-AR', { month: 'long' }) + ' ' + p[0];
-    return s.charAt(0).toUpperCase() + s.slice(1);
+    var p = k.split('-');
+    return ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][+p[1] - 1] + ' ' + p[0];
   }
   function abrirPanel(id) { $(id).hidden = false; $('scrim').hidden = false; }
   // Si se abre un formulario desde una sección (o desde Movimientos), al cerrarlo se vuelve ahí
