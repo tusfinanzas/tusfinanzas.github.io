@@ -1,6 +1,6 @@
 // Guarda la pantalla en el celu para que abra al instante. Los datos (Supabase) siempre van por red.
 // Al cambiar cualquier archivo de la app, subí este número para que el celu baje la versión nueva.
-const VERSION = 'v27';
+const VERSION = 'v28';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'qr-apk.svg'];
 
 self.addEventListener('install', e => {

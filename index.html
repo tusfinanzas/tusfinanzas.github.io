@@ -173,6 +173,22 @@
   .menu button:hover, .menu button:focus-visible { background: var(--chip); }
   #borrarCuenta { color: var(--red); }
   .menu [hidden] { display: none; }
+  .menu { max-height: calc(100vh - 90px); overflow-y: auto; }
+  .menu .sep { border-top: 1px solid var(--line); margin: 4px 0; }
+  #secCuerpo > section > h2 { display: none; }
+  #secCuerpo > section > .card:first-of-type { margin-top: 0; }
+  #seccion .card, #hist .libro { background: var(--bg); }
+  .mesNav { display: flex; gap: 8px; align-items: center; }
+  .mesNav select { flex: 1; text-align: center; font-weight: 650; }
+  .mesNav .close { flex: none; width: 42px; height: 42px; font-size: 22px; }
+  .mesNav .close:disabled { opacity: .35; cursor: default; }
+  .balMes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+  .balMes div { background: var(--bg); border-radius: 14px; padding: 10px; }
+  .balMes span { display: block; font-size: 12px; color: var(--mute); }
+  .balMes b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .filtros { margin-top: 8px; }
+  .filtros summary { cursor: pointer; font-size: 14px; color: var(--acento); padding: 6px 2px; }
+  .a .sa { display: block; font-size: 11.5px; font-weight: 500; color: var(--mute); margin-top: 2px; text-align: right; }
   .probar { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
   .probar p { font-size: 13px; color: var(--mute); margin: 8px 0 0; }
   .secundario { width: 100%; padding: 13px; border-radius: 14px; border: 1.5px solid var(--acento); background: transparent; color: var(--acento); font: inherit; font-weight: 600; cursor: pointer; }
@@ -244,7 +260,15 @@
       <button class="menuBtn" id="menuBtn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false">☰</button>
       <div class="menu" id="menu" role="menu" hidden>
         <div class="quien" id="quien"></div>
-        <button id="abrirGraficos" type="button" role="menuitem">📊 Gráficos</button>
+        <button data-abre="hist" data-sec="movimientos" type="button" role="menuitem">📋 Movimientos</button>
+        <button data-abre="bloqueBancos" data-sec="bancos" type="button" role="menuitem">🏦 Tus bancos</button>
+        <button data-abre="bloqueEfe" data-sec="efectivo" type="button" role="menuitem">💵 Efectivo</button>
+        <button data-abre="bloqueFijos" data-sec="fijos" type="button" role="menuitem">📅 Gastos fijos</button>
+        <button data-abre="bloqueCats" data-sec="categorias" type="button" role="menuitem">🏷 Gastos por categoría</button>
+        <button data-abre="bloqueIng" data-sec="ingresos" type="button" role="menuitem">💼 Ingresos por origen</button>
+        <button data-abre="bloquePat" data-sec="patrimonio" type="button" role="menuitem">💰 Patrimonio</button>
+        <button id="abrirGraficos" data-sec="graficos" type="button" role="menuitem">📊 Gráficos</button>
+        <div class="sep" role="separator"></div>
         <button id="abrirApariencia" type="button" role="menuitem">🎨 Apariencia</button>
         <button id="abrirCompartir" type="button" role="menuitem">📲 Pasarle la app a alguien</button>
         <button id="instalar" type="button" role="menuitem" hidden>⬇ Instalar en este celu</button>
@@ -266,13 +290,20 @@
     </div>
   </section>
 
-  <section id="bloqueBancos" data-sec="bancos" hidden>
+  <section id="bloquePend" hidden>
+    <h2>Sin enviar todavía</h2>
+    <ul class="card" id="lista"></ul>
+  </section>
+
+</main>
+<div id="guarda" hidden>
+  <section id="bloqueBancos" hidden>
     <h2>Tus bancos</h2>
     <ul class="card" id="bancosLista"></ul>
     <p style="text-align:center;margin:10px 0 0"><button class="chip" id="bancoNuevo" type="button">+ Agregar banco</button></p>
   </section>
 
-  <section id="bloqueEfe" data-sec="efectivo" hidden>
+  <section id="bloqueEfe" hidden>
     <h2>Efectivo</h2>
     <div class="card">
       <div class="row">
@@ -283,31 +314,25 @@
     </div>
   </section>
 
-  <section id="bloqueFijos" data-sec="fijos" hidden>
+  <section id="bloqueFijos" hidden>
     <h2>Gastos fijos</h2>
     <div class="m" id="fijosResumen" style="margin:-4px 2px 8px"></div>
     <ul class="card" id="fijosLista"></ul>
     <p style="text-align:center;margin:10px 0 0"><button class="chip" id="fijoNuevo" type="button">+ Agregar gasto fijo</button></p>
   </section>
 
-  <section data-sec="recientes">
-  <h2>Movimientos recientes</h2>
-  <ul class="card" id="lista"></ul>
-  <p style="text-align:center;margin:10px 0 0"><button class="chip" id="verTodos" type="button">Ver todos los movimientos</button></p>
-  </section>
-
-  <section data-sec="categorias">
+  <section id="bloqueCats">
   <h2>Gastos por categoría</h2>
   <div class="ley"><span>Este mes</span><span class="p" id="leyAnt">Mes pasado</span></div>
   <ul class="card" id="resumen"></ul>
   </section>
 
-  <section data-sec="ingresos">
+  <section id="bloqueIng">
   <h2>Ingresos por origen</h2>
   <ul class="card" id="ingresos"></ul>
   </section>
 
-  <section id="bloquePat" data-sec="patrimonio" hidden>
+  <section id="bloquePat" hidden>
     <h2>Patrimonio</h2>
     <div class="card">
       <div class="patTotal"><span class="m">Total</span><b id="patTotal"></b></div>
@@ -322,11 +347,16 @@
     </div>
   </section>
 
-</main>
+</div>
 
 <button class="fab" id="fab" aria-label="Nuevo movimiento" hidden>+</button>
 <div class="toast" id="toast" hidden></div>
 <div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="seccion" hidden aria-label="Sección">
+  <div class="head"><h3 id="secTitulo"></h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
+  <div id="secCuerpo"></div>
+</section>
 
 <section class="sheet" id="sheet" hidden aria-label="Movimiento">
   <div class="head"><h3 id="sheetTitulo">Nuevo movimiento</h3><button class="close" id="cerrar" type="button" aria-label="Cerrar">×</button></div>
@@ -357,16 +387,26 @@
   <div id="msg" role="status" aria-live="polite"></div>
 </section>
 
-<section class="sheet" id="hist" hidden aria-label="Todos los movimientos">
+<section class="sheet" id="hist" hidden aria-label="Movimientos">
   <div class="head"><h3>Movimientos</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
-  <div class="duo2">
+  <div class="mesNav">
+    <button class="close" id="hAnt" type="button" aria-label="Mes anterior">‹</button>
     <select id="hMes" aria-label="Mes"></select>
-    <select id="hCat" aria-label="Categoría"></select>
+    <button class="close" id="hSig" type="button" aria-label="Mes siguiente">›</button>
   </div>
-  <input id="hBuscar" type="search" autocomplete="off" placeholder="Buscar (ej: uber, lomito)" aria-label="Buscar" style="margin-top:8px">
-  <div class="chips" id="hCuentas"></div>
-  <div class="m" id="hTotales" style="margin:12px 2px 4px"></div>
-  <ul class="card" id="hLista" style="padding:0 2px"></ul>
+  <div class="balMes">
+    <div><span>Ingresos</span><b class="pos" id="hIng">…</b></div>
+    <div><span>Egresos</span><b class="neg" id="hEgr">…</b></div>
+    <div><span id="hBalLbl">Balance del mes</span><b id="hBal">…</b></div>
+  </div>
+  <details class="filtros" id="hFiltros">
+    <summary>Buscar y filtrar</summary>
+    <select id="hCat" aria-label="Categoría" style="margin-top:8px"></select>
+    <input id="hBuscar" type="search" autocomplete="off" placeholder="Buscar (ej: uber, lomito)" aria-label="Buscar" style="margin-top:8px">
+    <div class="chips" id="hCuentas"></div>
+  </details>
+  <div class="m" id="hTotales" style="margin:10px 2px 4px"></div>
+  <ul class="card libro" id="hLista" style="padding:0 2px"></ul>
 </section>
 
 <section class="sheet" id="fijoForm" hidden aria-label="Gasto fijo">
@@ -405,7 +445,7 @@
   <div class="colores" id="apColor"></div>
   <div class="lbl">Tamaño de letra</div>
   <div class="chips" id="apLetra"></div>
-  <div class="lbl">Qué ver en la pantalla principal</div>
+  <div class="lbl">Qué aparece en el menú</div>
   <div id="apSecs"></div>
   <button class="primary" id="apGuardar" type="button">Guardar</button>
   <div id="apMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
@@ -518,7 +558,7 @@
   function toast(txt) { var t = $('toast'); t.textContent = txt; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3000); }
 
   function abrir() { $('sheet').hidden = false; $('scrim').hidden = false; }
-  function cerrar() { $('sheet').hidden = true; $('scrim').hidden = true; limpiarForm(); aviso(''); }
+  function cerrar() { $('sheet').hidden = true; $('scrim').hidden = true; limpiarForm(); aviso(''); volver(); }
 
   // localStorage puede fallar (modo privado, datos borrados): la app sigue andando sin él
   function leerLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -702,6 +742,7 @@
     if (E.cuentas.indexOf(cuenta) < 0) cuenta = E.cuentas[0];
     render();
     if (!$('graficos').hidden) pedirGraficos();
+    if (!$('hist').hidden && H) cargarHist(H.mes);
   }
 
   // Envía de a uno los movimientos que quedaron en la cola. Se corta si sigue sin señal.
@@ -899,7 +940,7 @@
   }
 
   // Una fila de movimiento (la usan la lista de recientes y el historial)
-  function filaMov(r, alEliminar) {
+  function filaMov(r, alEliminar, saldo) {
     var pos = r.monto >= 0;
     var li = el('li', 'row');
     li.appendChild(el('div', 'ico ' + (r.tr ? 'pend' : pos ? 'pos' : 'neg'), r.tr ? '⇄' : icono(r)));
@@ -919,7 +960,9 @@
     var d = el('button', null, 'Eliminar'); d.type = 'button'; d.onclick = function () { eliminar(r, alEliminar); };
     acts.appendChild(d); t.appendChild(acts);
     li.appendChild(t);
-    li.appendChild(el('div', 'a ' + (r.tr ? 'mut' : pos ? 'pos' : 'neg'), (pos ? '+' : '−') + ARS.format(Math.abs(r.monto))));
+    var a = el('div', 'a ' + (r.tr ? 'mut' : pos ? 'pos' : 'neg'), (pos ? '+' : '−') + ARS.format(Math.abs(r.monto)));
+    if (saldo != null) a.appendChild(el('small', 'sa', 'Saldo ' + ARS.format(saldo)));
+    li.appendChild(a);
     return li;
   }
 
@@ -930,12 +973,44 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
   function abrirPanel(id) { $(id).hidden = false; $('scrim').hidden = false; }
+  // Si se abre un formulario desde una sección (o desde Movimientos), al cerrarlo se vuelve ahí
+  var volverA = null;
+  function dejarPendiente() {
+    ['seccion', 'hist'].forEach(function (id) { if (!$(id).hidden) { volverA = id; $(id).hidden = true; } });
+  }
+  function volver() {
+    if (!volverA) return false;
+    var id = volverA; volverA = null; abrirPanel(id);
+    if (id === 'hist' && H) cargarHist(H.mes);
+    return true;
+  }
   function cerrarPaneles() { $('hist').hidden = true; $('precios').hidden = true; $('fijoForm').hidden = true;
     if (!$('apariencia').hidden) aplicarApariencia(AP);  // cerró sin guardar: vuelve a como estaba
-    $('bancoForm').hidden = true; $('compartir').hidden = true; $('apariencia').hidden = true; $('graficos').hidden = true; if ($('sheet').hidden) $('scrim').hidden = true; }
-  function abrirHist() { abrirPanel('hist'); cargarHist(H ? H.mes : ''); }
+    $('bancoForm').hidden = true; $('compartir').hidden = true; $('apariencia').hidden = true; $('graficos').hidden = true;
+    if (volver()) return;
+    $('seccion').hidden = true;
+    var cuerpo = $('secCuerpo'); while (cuerpo.firstChild) $('guarda').appendChild(cuerpo.firstChild);
+    if ($('sheet').hidden) $('scrim').hidden = true; }
+  function abrirSeccion(id, titulo) {
+    cerrarPaneles();
+    $('secTitulo').textContent = titulo;
+    $('secCuerpo').appendChild($(id));
+    abrirPanel('seccion'); $('seccion').scrollTop = 0;
+  }
+  // Las opciones del menú siguen a sus secciones: si una no aplica (por ejemplo, no hay cartera), no aparece
+  function sincronizarMenu() {
+    [].forEach.call(document.querySelectorAll('[data-abre]'), function (b) {
+      var id = b.getAttribute('data-abre'); if (id !== 'hist') b.hidden = $(id).hidden;
+    });
+  }
+  function abrirHist() { cerrarPaneles(); abrirPanel('hist'); $('hist').scrollTop = 0; cargarHist(H ? H.mes : ''); }
+  function moverMes(paso) {
+    if (!H) return;
+    var i = H.meses.indexOf(H.mes) + paso;
+    if (i >= 0 && i < H.meses.length) cargarHist(H.meses[i]);
+  }
   function cargarHist(mes) {
-    $('hTotales').textContent = 'Cargando…';
+    $('hTotales').textContent = 'Cargando…'; $('hLista').textContent = '';
     api('getMovimientos', [mes]).then(function (h) { H = h; renderHist(); },
       function (e) { $('hTotales').textContent = e.red ? 'Sin señal: el historial necesita conexión.' : e.message; });
   }
@@ -963,17 +1038,32 @@
       return (!q || sinAcentos(r.concepto).indexOf(q) >= 0 || sinAcentos(r.categoria).indexOf(q) >= 0)
         && (!c || (r.categoria || 'Sin categoría') === c) && (!hCuenta || r.cuenta === hCuenta);
     });
-    var gastos = 0, ingresos = 0;
-    lista.forEach(function (r) { if (r.tr) return; if (r.monto < 0) gastos -= r.monto; else ingresos += r.monto; });
-    $('hTotales').textContent = lista.length + ' movimiento' + (lista.length === 1 ? '' : 's') +
-      ' · Salió ' + ARS.format(gastos) + ' · Entró ' + ARS.format(ingresos) + ' (sin contar movimientos entre cuentas)';
+    var filtro = !!(q || c || hCuenta);
+    // Como la hoja de Movimientos: del primer día del mes al último, con el saldo acumulado del mes
+    lista = lista.slice().reverse();
+    var gastos = 0, ingresos = 0, saldo = 0;
     var ul = $('hLista'); ul.textContent = '';
-    if (!lista.length) ul.appendChild(el('div', 'vacio', 'No hay movimientos con ese filtro.'));
-    lista.forEach(function (r) { ul.appendChild(filaMov(r, function () { cargarHist(H.mes); })); });
+    if (!lista.length) ul.appendChild(el('div', 'vacio', filtro ? 'No hay movimientos con ese filtro.' : 'No hay movimientos en este mes.'));
+    lista.forEach(function (r) {
+      if (!r.tr) { if (r.monto < 0) gastos -= r.monto; else ingresos += r.monto; saldo += r.monto; }
+      ul.appendChild(filaMov(r, function () { cargarHist(H.mes); }, saldo));
+    });
+    var bal = ingresos - gastos;
+    $('hIng').textContent = ARS.format(ingresos);
+    $('hEgr').textContent = ARS.format(gastos);
+    $('hBal').textContent = (bal < 0 ? '−' : '') + ARS.format(Math.abs(bal));
+    $('hBal').className = bal < 0 ? 'neg' : 'pos';
+    $('hBalLbl').textContent = filtro ? 'Balance (filtro)' : 'Balance del mes';
+    $('hTotales').textContent = lista.length + ' movimiento' + (lista.length === 1 ? '' : 's') +
+      (filtro ? ' con el filtro' : '') + '. Los movimientos entre tus cuentas no suman ni restan.';
+    var i = H.meses.indexOf(H.mes);
+    $('hAnt').disabled = i < 0 || i >= H.meses.length - 1;
+    $('hSig').disabled = i <= 0;
   }
 
   /* ---------- Precios de la cartera ---------- */
   function abrirPrecios() {
+    dejarPendiente();
     var lista = ((E.patrimonio && E.patrimonio.activos) || []).filter(function (a) { return a.manual; });
     var cont = $('pLista'); cont.textContent = ''; $('pMsg').textContent = '';
     var limite = Date.now() - 7 * 86400000;
@@ -1040,6 +1130,7 @@
   }
   function numTexto(n) { return n ? String(Math.round(n * 100) / 100).replace('.', ',') : ''; }
   function abrirBanco(b) {
+    dejarPendiente();
     bancoEdit = b || null;
     $('bTitulo').textContent = b ? 'Editar banco' : 'Nuevo banco';
     $('bNombre').value = b ? b.nombre : '';
@@ -1327,8 +1418,8 @@
 
   /* ---------- Apariencia ---------- */
   var AP = leerLS('cf_apariencia') || {}, apEdit = null;
-  var SECCIONES = [['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
-    ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio']];
+  var SECCIONES = [['movimientos', 'Movimientos'], ['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'],
+    ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio'], ['graficos', 'Gráficos']];
   aplicarApariencia(AP);  // ahora que están las secciones, oculta las que eligió no ver
   function copiaAp(a) { var c = { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() };
     if (Array.isArray(a.graficos)) c.graficos = a.graficos.slice();
@@ -1398,7 +1489,7 @@
   }
   function mandarApp() { try { window.AppAndroid.compartirApp(); } catch (e) { toast('No pude mandar la app.'); } }
   // Botón Atrás de Android: primero cierra lo que esté abierto
-  function abrirMenu(si) { $('menu').hidden = !si; $('menuBtn').setAttribute('aria-expanded', si ? 'true' : 'false'); }
+  function abrirMenu(si) { if (si) sincronizarMenu(); $('menu').hidden = !si; $('menuBtn').setAttribute('aria-expanded', si ? 'true' : 'false'); }
   $('menuBtn').onclick = function (e) { e.stopPropagation(); abrirMenu($('menu').hidden); };
   $('menu').addEventListener('click', function (e) { if (e.target.closest('button')) abrirMenu(false); });
   document.addEventListener('click', function (e) { if (!$('menu').hidden && !e.target.closest('.menuWrap')) abrirMenu(false); });
@@ -1479,6 +1570,7 @@
     });
   }
   function abrirFijo(f) {
+    dejarPendiente();
     fijoEdit = f || null;
     fCat = f ? f.categoria : ''; fCuenta = f ? f.cuenta : cuentaPrincipal();
     $('fTitulo').textContent = f ? 'Editar gasto fijo' : 'Nuevo gasto fijo';
@@ -1533,8 +1625,7 @@
       li.appendChild(el('div', 'a mut', signo + ARS.format(p.monto)));
       ul.appendChild(li);
     });
-    if (!E.recientes.length && !COLA.length) ul.appendChild(el('div', 'vacio', 'Todavía no hay movimientos.'));
-    E.recientes.forEach(function (r) { ul.appendChild(filaMov(r)); });
+    $('bloquePend').hidden = !COLA.length;  // en la pantalla principal solo aparece si quedó algo sin enviar
   }
 
   function limpiarForm() {
@@ -1543,9 +1634,9 @@
     if (E) $('fecha').value = E.hoy;
   }
   function nuevo() { limpiarForm(); tipo = 'Gasto'; cuenta = cuentaPrincipal(); render(); abrir(); $('monto').focus(); }
-  function moverPlata() { limpiarForm(); tipo = 'Mover'; moverDesde = cuentaPrincipal(); moverHacia = 'Efectivo'; render(); abrir(); $('monto').focus(); }
+  function moverPlata() { dejarPendiente(); limpiarForm(); tipo = 'Mover'; moverDesde = cuentaPrincipal(); moverHacia = 'Efectivo'; render(); abrir(); $('monto').focus(); }
   function editar(r) {
-    cerrarPaneles();
+    dejarPendiente();
     editId = r.id; tipo = r.tipo; cat = r.categoria || ''; cuenta = r.cuenta || cuentaPrincipal();
     $('catNueva').value = ''; $('monto').value = String(Math.abs(r.monto)).replace('.', ',');
     $('concepto').value = r.concepto; $('fecha').value = r.fecha;
@@ -1604,7 +1695,11 @@
   $('cerrar').onclick = cerrar;
   $('scrim').onclick = function () { if (!$('sheet').hidden) cerrar(); else cerrarPaneles(); };
   [].forEach.call(document.querySelectorAll('[data-cerrar]'), function (b) { b.onclick = cerrarPaneles; });
-  $('verTodos').onclick = abrirHist;
+  [].forEach.call(document.querySelectorAll('[data-abre]'), function (b) {
+    b.onclick = function () { var id = b.getAttribute('data-abre'); if (id === 'hist') abrirHist(); else abrirSeccion(id, b.textContent.replace(/^\S+\s/, '')); };
+  });
+  $('hAnt').onclick = function () { moverMes(1); };
+  $('hSig').onclick = function () { moverMes(-1); };
   $('hMes').onchange = function () { cargarHist(this.value); };
   $('hCat').onchange = filtrarHist;
   $('hBuscar').addEventListener('input', filtrarHist);
@@ -1661,7 +1756,7 @@
   $('cMandarPlay').onclick = mandarPlay;
   window.addEventListener('online', function () { if (SES) { enviarCola(); cargar(); } });
   // Al volver a la app desde segundo plano, trae los datos nuevos (ej. el interés de las 10:42)
-  function nadaAbierto() { return $('sheet').hidden && $('hist').hidden && $('precios').hidden && $('fijoForm').hidden
+  function nadaAbierto() { return $('sheet').hidden && $('hist').hidden && $('seccion').hidden && $('precios').hidden && $('fijoForm').hidden
     && $('bancoForm').hidden && $('compartir').hidden && $('apariencia').hidden && $('graficos').hidden; }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && SES && nadaAbierto()) cargar(); });
   if ('serviceWorker' in navigator) {
