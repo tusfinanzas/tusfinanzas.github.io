@@ -171,6 +171,8 @@
   .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
   .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; padding: 12px; border-radius: 10px; cursor: pointer; }
   .menu button:hover, .menu button:focus-visible { background: var(--chip); }
+  #borrarCuenta { color: var(--red); }
+  .menu a.legal { display: block; font-size: 12.5px; color: var(--mute); padding: 8px 12px 6px; border-top: 1px solid var(--line); margin-top: 4px; text-decoration: none; }
   .menu .quien { font-size: 12.5px; color: var(--mute); padding: 8px 12px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; word-break: break-all; }
   .menu .quien:empty { display: none; }
   .link { border: 0; background: transparent; padding: 4px 0; font: inherit; font-size: 13px; color: var(--mute); text-decoration: underline; cursor: pointer; }
@@ -236,6 +238,8 @@
         <button id="abrirCompartir" type="button" role="menuitem">📲 Pasarle la app a alguien</button>
         <button id="instalar" type="button" role="menuitem" hidden>⬇ Instalar en este celu</button>
         <button id="reconectar" type="button" role="menuitem">🚪 Cerrar sesión</button>
+        <button id="borrarCuenta" type="button" role="menuitem">🗑 Borrar mi cuenta</button>
+        <a class="legal" href="privacidad.html" role="menuitem">Política de privacidad</a>
       </div>
     </div></div></div>
   <h1>Resumen de <span id="mesNombre">…</span></h1>
@@ -410,6 +414,11 @@
 <section class="sheet" id="compartir" hidden aria-label="Pasar la app">
   <div class="head"><h3>Pasar la app</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
   <div class="lbl" style="margin-top:0">La app para Android</div>
+  <div id="cPlay" hidden>
+    <p class="m" style="text-align:center;margin:0 0 4px">Que la busque en Google Play como <b>Tus Finanzas</b>, o mandale el link.</p>
+    <div class="botones" style="justify-content:center"><button class="chip" id="cMandarPlay" type="button">Mandar el link de Play</button></div>
+  </div>
+  <div id="cApk">
   <p class="m" style="text-align:center;margin:0 0 4px">Que escanee este código con la cámara: se le baja la app para instalar.</p>
   <img class="qr" src="qr-apk.svg" alt="Código QR para bajar la app de Android">
   <div class="botones" style="justify-content:center">
@@ -417,6 +426,7 @@
     <a class="chip" id="cBajar" href="https://github.com/tusfinanzas/tusfinanzas.github.io/releases/download/android/Gastos.apk" style="text-decoration:none">Bajarla en este celu</a>
   </div>
   <p class="m" style="text-align:center;margin:10px 0 0">La primera vez el celu pide permiso para instalar apps que no vienen de Play Store.</p>
+  </div>
   <div class="lbl" style="margin-top:18px">La web, para iPhone o compu</div>
   <p class="compartirLink" id="cLink"></p>
   <div class="botones" style="justify-content:center">
@@ -521,6 +531,7 @@
     guardarBanco: function (a) { return ['guardar_banco', { p: a[0] }]; },
     guardarApariencia: function (a) { return ['guardar_apariencia', { p: a[0] }]; },
     getGraficos: function () { return ['get_graficos', {}]; },
+    borrarCuenta: function () { return ['borrar_cuenta', {}]; },
     eliminarBanco: function (a) { return ['eliminar_banco', { p_id: a[0] }]; }
   };
 
@@ -1331,9 +1342,17 @@
   var pedidoInstalar = null;
   function esApp() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   var enApk = !!window.AppAndroid;  // abierta desde la app de Android
+  var desdePlay = false; try { desdePlay = enApk && !!window.AppAndroid.desdePlay && window.AppAndroid.desdePlay(); } catch (e) {}
+  var LINK_PLAY = 'https://play.google.com/store/apps/details?id=io.github.facucorte.gastos';
+  function mandarPlay() {
+    var texto = 'Te paso Tus Finanzas, la app para anotar gastos: ' + LINK_PLAY;
+    if (navigator.share) navigator.share({ title: 'Tus Finanzas', text: texto }).catch(function () {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(texto));
+  }
   function abrirCompartir() {
     $('cLink').textContent = LINK_APP;
     $('cMandarApp').hidden = !enApk; $('cBajar').hidden = enApk;
+    $('cPlay').hidden = !desdePlay; $('cApk').hidden = desdePlay;  // Play no permite pasar el instalador por fuera
     abrirPanel('compartir');
   }
   function mandarApp() { try { window.AppAndroid.compartirApp(); } catch (e) { toast('No pude mandar la app.'); } }
@@ -1582,6 +1601,20 @@
     if (COLA.length) { COLA = []; guardarLS('cf_cola', COLA); }
     cerrarSesion();
   };
+  // Borrar la cuenta: se borran todos los datos en la base y la cuenta. No tiene vuelta atrás.
+  function borrarCuenta() {
+    var r = prompt('Se van a borrar tu cuenta y todos tus movimientos, bancos y ajustes. No se puede deshacer.\n\nPara confirmar, escribí BORRAR:');
+    if (r == null) return;
+    if (r.trim().toUpperCase() !== 'BORRAR') { toast('No se borró nada: había que escribir BORRAR.'); return; }
+    estado('Borrando…');
+    api('borrarCuenta').then(function () {
+      COLA = []; guardarLS('cf_cola', COLA);
+      try { localStorage.removeItem('cf_graficos'); localStorage.removeItem('cf_mail'); } catch (e) {}
+      G = null; estado(''); cerrarSesion(); msgLogin('Tu cuenta y tus datos se borraron.');
+    }, function (e) { estado(e.red ? 'Sin señal: para borrar la cuenta necesitás conexión.' : e.message, true); });
+  }
+  $('borrarCuenta').onclick = borrarCuenta;
+  $('cMandarPlay').onclick = mandarPlay;
   window.addEventListener('online', function () { if (SES) { enviarCola(); cargar(); } });
   // Al volver a la app desde segundo plano, trae los datos nuevos (ej. el interés de las 10:42)
   function nadaAbierto() { return $('sheet').hidden && $('hist').hidden && $('precios').hidden && $('fijoForm').hidden

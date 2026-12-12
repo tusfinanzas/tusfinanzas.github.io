@@ -6,11 +6,11 @@ def numero = 100 + ((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
 
 android {
     namespace 'io.github.facucorte.gastos'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'io.github.facucorte.gastos'
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode numero
         versionName "1.${numero}"
     }

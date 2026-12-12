@@ -1,4 +1,5 @@
-# Arma el instalador de Android (Gastos.apk) y lo deja en la publicación "android" del repo.
+# Arma el instalador de Android (Gastos.apk) y el paquete para Google Play (TusFinanzas.aab),
+# y los deja en la publicación "android" del repo.
 name: App de Android
 on:
   push:
@@ -15,16 +16,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
+        with: { gradle-version: '8.11.1' }
       - name: Armar
         # La firma solo sirve para que las versiones nuevas se instalen encima de la vieja; no es secreta.
         env: { FIRMA_CLAVE: gastos-firma-publica }
-        run: gradle -p android assembleRelease --no-daemon
-      - name: Publicar Gastos.apk
+        run: gradle -p android assembleRelease bundleRelease --no-daemon
+      - name: Publicar Gastos.apk y TusFinanzas.aab
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk Gastos.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab TusFinanzas.aab
           gh release view android >/dev/null 2>&1 || gh release create android --title "App de Android" --notes "Instalador de la app de gastos para Android."
-          gh release upload android Gastos.apk --clobber
+          gh release upload android Gastos.apk TusFinanzas.aab --clobber
       - uses: actions/upload-artifact@v4
-        with: { name: Gastos, path: Gastos.apk }
+        with: { name: TusFinanzas, path: "Gastos.apk\nTusFinanzas.aab" }

@@ -3,7 +3,11 @@ package io.github.facucorte.gastos;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -28,7 +32,22 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
         web = new WebView(this);
-        setContentView(web);
+        // Android nuevo dibuja la app debajo de la barra de arriba y la de abajo: se corre la página
+        // para que no quede tapada, y el lugar de las barras queda del color oscuro de la app
+        FrameLayout marco = new FrameLayout(this);
+        marco.setBackgroundColor(0xff151a17);
+        marco.addView(web);
+        if (Build.VERSION.SDK_INT >= 35) marco.setOnApplyWindowInsetsListener((v, ins) -> {
+            android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            android.graphics.Insets k = ins.getInsets(WindowInsets.Type.ime());
+            v.setPadding(s.left, s.top, s.right, Math.max(s.bottom, k.bottom));
+            return WindowInsets.CONSUMED;
+        });
+        setContentView(marco);
+        // Botón de atrás en Android 13 o más nuevo
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::atras);
+        }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);   // la sesión y la copia de los datos se guardan acá
@@ -53,7 +72,9 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { atras(); }
+
+    private void atras() {
         // Primero cierra lo que esté abierto en la app (un formulario, el historial)
         web.evaluateJavascript("window.atrasAndroid ? String(atrasAndroid()) : 'false'", v -> {
             if ("\"true\"".equals(v)) return;
@@ -65,6 +86,17 @@ public class MainActivity extends Activity {
     class Puente {
         @JavascriptInterface
         public String version() { return BuildConfigLite.version(MainActivity.this); }
+
+        /** Si la app se instaló desde Google Play (ahí no se puede pasar el instalador como archivo). */
+        @JavascriptInterface
+        public boolean desdePlay() {
+            try {
+                String quien = Build.VERSION.SDK_INT >= 30
+                    ? getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName()
+                    : getPackageManager().getInstallerPackageName(getPackageName());
+                return "com.android.vending".equals(quien);
+            } catch (Exception e) { return false; }
+        }
 
         /** Manda el instalador de la app (este mismo archivo) por WhatsApp, mail, etc. */
         @JavascriptInterface
