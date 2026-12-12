@@ -8,11 +8,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Mis finanzas</title>
+<title>Tus Finanzas</title>
 <meta name="description" content="Anotá tus gastos e ingresos, mirá cuánta plata tenés en cada banco y cuánto te pagan de interés por día.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tusfinanzas.github.io/">
-<meta property="og:title" content="Mis finanzas">
+<meta property="og:title" content="Tus Finanzas">
 <meta property="og:description" content="Anotá tus gastos e ingresos, mirá cuánta plata tenés en cada banco y cuánto te pagan de interés por día. Entrás con tu mail.">
 <meta property="og:image" content="https://tusfinanzas.github.io/icon-512.png">
 <meta property="og:image:width" content="512">
@@ -1067,8 +1067,8 @@
     else prompt('Copiá el link:', LINK_APP);
   }
   function mandarLink() {
-    var texto = 'Te paso Mis finanzas, la app para anotar gastos: entrás con tu mail y te llega un código.';
-    if (navigator.share) navigator.share({ title: 'Mis finanzas', text: texto, url: LINK_APP }).catch(function () {});
+    var texto = 'Te paso Tus Finanzas, la app para anotar gastos: entrás con tu mail y te llega un código.';
+    if (navigator.share) navigator.share({ title: 'Tus Finanzas', text: texto, url: LINK_APP }).catch(function () {});
     else copiarLink();
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedidoInstalar = e; $('instalar').hidden = enApk; });

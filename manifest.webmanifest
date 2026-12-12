@@ -1,6 +1,6 @@
 {
-  "name": "Mis finanzas",
-  "short_name": "Mis finanzas",
+  "name": "Tus Finanzas",
+  "short_name": "Tus Finanzas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
