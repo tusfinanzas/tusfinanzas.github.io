@@ -172,6 +172,12 @@
   .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; padding: 12px; border-radius: 10px; cursor: pointer; }
   .menu button:hover, .menu button:focus-visible { background: var(--chip); }
   #borrarCuenta { color: var(--red); }
+  .probar { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+  .probar p { font-size: 13px; color: var(--mute); margin: 8px 0 0; }
+  .secundario { width: 100%; padding: 13px; border-radius: 14px; border: 1.5px solid var(--acento); background: transparent; color: var(--acento); font: inherit; font-weight: 600; cursor: pointer; }
+  .secundario:disabled { opacity: .6; }
+  .avisoPrueba { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--chip); border-radius: 12px; padding: 10px 12px; margin: 0 0 14px; font-size: 13px; color: var(--mute); }
+  .avisoPrueba button { border: 0; background: var(--acento); color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
   .menu a.legal { display: block; font-size: 12.5px; color: var(--mute); padding: 8px 12px 6px; border-top: 1px solid var(--line); margin-top: 4px; text-decoration: none; }
   .menu .quien { font-size: 12.5px; color: var(--mute); padding: 8px 12px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; word-break: break-all; }
   .menu .quien:empty { display: none; }
@@ -225,6 +231,10 @@
     <p style="text-align:center"><button class="link" id="lgOtro" type="button">Usar otro mail</button></p>
   </div>
   <div id="lgMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
+  <div class="probar">
+    <button class="secundario" id="lgProbar" type="button">Probar sin cuenta</button>
+    <p>Mirá cómo funciona con datos de ejemplo, sin dar tu mail. La prueba se borra sola al día siguiente.</p>
+  </div>
 </section>
 
 <main hidden>
@@ -242,6 +252,7 @@
         <a class="legal" href="privacidad.html" role="menuitem">Política de privacidad</a>
       </div>
     </div></div></div>
+  <div class="avisoPrueba" id="avisoPrueba" hidden><span>Estás probando con datos de ejemplo.</span><button id="crearCuenta" type="button">Crear mi cuenta</button></div>
   <h1>Resumen de <span id="mesNombre">…</span></h1>
 
   <section class="hero">
@@ -532,6 +543,7 @@
     guardarApariencia: function (a) { return ['guardar_apariencia', { p: a[0] }]; },
     getGraficos: function () { return ['get_graficos', {}]; },
     borrarCuenta: function () { return ['borrar_cuenta', {}]; },
+    cargarDemo: function () { return ['cargar_demo', {}]; },
     eliminarBanco: function (a) { return ['eliminar_banco', { p_id: a[0] }]; }
   };
 
@@ -559,7 +571,8 @@
   function guardarSesion(j, email) {
     SES = { access_token: j.access_token, refresh_token: j.refresh_token,
       expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
-      email: (j.user && j.user.email) || email || (SES && SES.email) || '' };
+      email: (j.user && j.user.email) || email || (SES && SES.email) || '',
+      prueba: !!((j.user && j.user.is_anonymous) || (SES && SES.prueba)) };
     guardarLS('cf_sesion', SES);
   }
   // El pase dura una hora: antes de que venza se pide otro con el refresh token
@@ -621,9 +634,36 @@
     $('lgPaso2').hidden = true; $('lgPedir').hidden = false; $('lgMail').disabled = false; $('lgCodigo').value = ''; msgLogin('');
   }
   function otroMail() { pantallaMail(); $('lgMail').focus(); }
+  // Modo de prueba: una cuenta sin mail con datos de ejemplo (la base la borra sola a las 24 horas)
+  function probarSinCuenta() {
+    $('lgProbar').disabled = true; msgLogin('Preparando la prueba…');
+    pedir('/auth/v1/signup', { data: {} }).then(function (j) {
+      if (!j || !j.access_token) throw new Error('No se pudo empezar la prueba.');
+      guardarSesion(j, ''); SES.prueba = true; guardarLS('cf_sesion', SES);
+      return api('cargarDemo');
+    }).then(function (est) {
+      $('lgProbar').disabled = false; msgLogin('');
+      E = null; try { localStorage.removeItem('cf_estado'); } catch (e) {}
+      entrar();
+    }, function (e) {
+      $('lgProbar').disabled = false;
+      msgLogin(e.red ? e.message : /anonymous/i.test(e.message) ? 'El modo de prueba no está disponible ahora.' : e.status === 429 ? 'Se empezaron muchas pruebas seguidas. Probá en un rato.' : e.message, true);
+      if (SES && SES.prueba) cerrarSesion();
+    });
+  }
+  // Salir de la prueba: se borran sus datos de ejemplo y se vuelve a la pantalla para entrar
+  function salirPrueba() {
+    COLA = []; guardarLS('cf_cola', COLA);
+    try { localStorage.removeItem('cf_graficos'); } catch (e) {}
+    var listo = function () { cerrarSesion(); };
+    api('borrarCuenta').then(listo, listo);
+  }
   function entrar() {
     $('setup').hidden = true; pantallaMail();
-    $('quien').textContent = SES && SES.email ? 'Entraste como ' + SES.email : '';
+    var prueba = !!(SES && SES.prueba);
+    $('quien').textContent = prueba ? 'Modo de prueba, con datos de ejemplo' : (SES && SES.email ? 'Entraste como ' + SES.email : '');
+    $('avisoPrueba').hidden = !prueba; $('borrarCuenta').hidden = prueba;
+    $('reconectar').textContent = prueba ? '🚪 Salir de la prueba' : '🚪 Cerrar sesión';
     cargar();
   }
   function cerrarSesion() {
@@ -1596,7 +1636,10 @@
   $('lgOtro').onclick = otroMail;
   $('lgMail').addEventListener('keydown', function (e) { if (e.key === 'Enter') pedirCodigo(); });
   $('lgCodigo').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrarConCodigo(); });
+  $('lgProbar').onclick = probarSinCuenta;
+  $('crearCuenta').onclick = function () { salirPrueba(); setTimeout(function () { $('lgMail').focus(); }, 50); };
   $('reconectar').onclick = function () {
+    if (SES && SES.prueba) { salirPrueba(); return; }
     if (COLA.length && !confirm('Hay ' + COLA.length + ' movimientos sin enviar. Si cerrás la sesión se pierden. ¿Cerrar igual?')) return;
     if (COLA.length) { COLA = []; guardarLS('cf_cola', COLA); }
     cerrarSesion();
