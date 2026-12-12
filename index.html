@@ -99,8 +99,9 @@
   .ley span.p::before { background: var(--prev); }
 
   /* gráficos (SVG hecho a mano, sin librerías) */
-  .graf { padding: 12px 14px 14px; }
-  .graf .seg { margin-bottom: 10px; }
+  .graf { padding: 12px 14px 14px; margin-bottom: 12px; }
+  .graf h4 { margin: 0 2px 6px; font-size: 15px; font-weight: 700; }
+  #graficos { background: var(--bg); }
   .graf svg { display: block; width: 100%; height: auto; overflow: visible; }
   .graf svg text { fill: var(--mute); font-size: 10px; font-family: inherit; }
   .graf .eje { stroke: var(--line); stroke-width: 1; }
@@ -224,6 +225,7 @@
       <button class="menuBtn" id="menuBtn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false">☰</button>
       <div class="menu" id="menu" role="menu" hidden>
         <div class="quien" id="quien"></div>
+        <button id="abrirGraficos" type="button" role="menuitem">📊 Gráficos</button>
         <button id="abrirApariencia" type="button" role="menuitem">🎨 Apariencia</button>
         <button id="abrirCompartir" type="button" role="menuitem">📲 Pasarle la app a alguien</button>
         <button id="instalar" type="button" role="menuitem" hidden>⬇ Instalar en este celu</button>
@@ -270,18 +272,6 @@
   <h2>Movimientos recientes</h2>
   <ul class="card" id="lista"></ul>
   <p style="text-align:center;margin:10px 0 0"><button class="chip" id="verTodos" type="button">Ver todos los movimientos</button></p>
-  </section>
-
-  <section id="bloqueGraf" data-sec="graficos" hidden>
-  <h2>Gráficos</h2>
-  <div class="card graf">
-    <div class="seg" id="gSeg" role="tablist">
-      <button type="button" role="tab" data-g="dias" class="on" aria-selected="true">Día a día</button>
-      <button type="button" role="tab" data-g="cats" aria-selected="false">Categorías</button>
-      <button type="button" role="tab" data-g="plata" aria-selected="false">Tu plata</button>
-    </div>
-    <div id="gCuerpo"></div>
-  </div>
   </section>
 
   <section data-sec="categorias">
@@ -397,6 +387,13 @@
   <div id="apSecs"></div>
   <button class="primary" id="apGuardar" type="button">Guardar</button>
   <div id="apMsg" class="estado" role="status" aria-live="polite" style="margin-top:10px;text-align:center"></div>
+</section>
+
+<section class="sheet" id="graficos" hidden aria-label="Gráficos">
+  <div class="head"><h3>Gráficos</h3><button class="close" data-cerrar type="button" aria-label="Cerrar">×</button></div>
+  <div class="card graf"><h4>Gasto del mes día a día</h4><div id="gDias"></div></div>
+  <div class="card graf"><h4>Gastos por categoría</h4><div id="gCats"></div></div>
+  <div class="card graf"><h4>Cómo crece tu plata</h4><div id="gPlata"></div></div>
 </section>
 
 <section class="sheet" id="compartir" hidden aria-label="Pasar la app">
@@ -641,7 +638,7 @@
     if (!$('fecha').value) $('fecha').value = E.hoy;
     if (E.cuentas.indexOf(cuenta) < 0) cuenta = E.cuentas[0];
     render();
-    pedirGraficos();
+    if (!$('graficos').hidden) pedirGraficos();
   }
 
   // Envía de a uno los movimientos que quedaron en la cola. Se corta si sigue sin señal.
@@ -872,7 +869,7 @@
   function abrirPanel(id) { $(id).hidden = false; $('scrim').hidden = false; }
   function cerrarPaneles() { $('hist').hidden = true; $('precios').hidden = true; $('fijoForm').hidden = true;
     if (!$('apariencia').hidden) aplicarApariencia(AP);  // cerró sin guardar: vuelve a como estaba
-    $('bancoForm').hidden = true; $('compartir').hidden = true; $('apariencia').hidden = true; if ($('sheet').hidden) $('scrim').hidden = true; }
+    $('bancoForm').hidden = true; $('compartir').hidden = true; $('apariencia').hidden = true; $('graficos').hidden = true; if ($('sheet').hidden) $('scrim').hidden = true; }
   function abrirHist() { abrirPanel('hist'); cargarHist(H ? H.mes : ''); }
   function cargarHist(mes) {
     $('hTotales').textContent = 'Cargando…';
@@ -1020,15 +1017,16 @@
   }
 
   /* ---------- Gráficos ---------- */
-  var G = leerLS('cf_graficos'), gVista = 'dias', gTimer = null;
+  var G = leerLS('cf_graficos'), gTimer = null;
   var SVGNS = 'http://www.w3.org/2000/svg';
   // Se piden después de cada cambio, pero agrupados: si cargás tres gastos seguidos va una sola consulta
-  function pedirGraficos() {
+  function pedirGraficos(ya) {
     clearTimeout(gTimer);
     gTimer = setTimeout(function () {
       if (!SES) return;
-      api('getGraficos').then(function (g) { G = g; guardarLS('cf_graficos', g); renderGraficos(); }, function () {});
-    }, 400);
+      api('getGraficos').then(function (g) { G = g; guardarLS('cf_graficos', g); renderGraficos(); },
+        function (e) { if (!G && !$('graficos').hidden) { var c = $('gDias'); c.textContent = ''; c.appendChild(el('div', 'vacio', e.red ? 'Sin señal: los gráficos necesitan conexión.' : e.message)); } });
+    }, ya ? 0 : 400);
   }
   function sv(tag, at, padre) {
     var e = document.createElementNS(SVGNS, tag);
@@ -1148,23 +1146,18 @@
     c.appendChild(el('p', 'gNota', 'Suma tus bancos y el efectivo al final de cada día. Los dólares y las inversiones no entran porque no hay precios guardados de días anteriores.'));
   }
   function renderGraficos() {
-    var sec = $('bloqueGraf');
-    if (!G || !G.dias) { sec.hidden = true; return; }
-    sec.hidden = false;
-    [].forEach.call($('gSeg').children, function (b) {
-      var on = b.getAttribute('data-g') === gVista; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false');
+    if ($('graficos').hidden) return;
+    [['gDias', grafDias], ['gCats', grafCats], ['gPlata', grafPlata]].forEach(function (x) {
+      var c = $(x[0]); c.textContent = '';
+      if (!E || (!G || !G.dias) && x[1] !== grafCats) { c.appendChild(el('div', 'vacio', 'Cargando…')); return; }
+      try { x[1](c); } catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
     });
-    var c = $('gCuerpo'); c.textContent = '';
-    try { ({ dias: grafDias, cats: grafCats, plata: grafPlata })[gVista](c); }
-    catch (e) { c.textContent = ''; c.appendChild(el('div', 'vacio', 'No pude dibujar este gráfico.')); }
   }
-  [].forEach.call($('gSeg').children, function (b) {
-    b.onclick = function () { gVista = b.getAttribute('data-g'); renderGraficos(); };
-  });
+  function abrirGraficos() { abrirPanel('graficos'); $('graficos').scrollTop = 0; renderGraficos(); pedirGraficos(true); }
 
   /* ---------- Apariencia ---------- */
   var AP = leerLS('cf_apariencia') || {}, apEdit = null;
-  var SECCIONES = [['graficos', 'Gráficos'], ['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
+  var SECCIONES = [['bancos', 'Tus bancos'], ['efectivo', 'Efectivo'], ['fijos', 'Gastos fijos'], ['recientes', 'Movimientos recientes'],
     ['categorias', 'Gastos por categoría'], ['ingresos', 'Ingresos por origen'], ['patrimonio', 'Patrimonio']];
   aplicarApariencia(AP);  // ahora que están las secciones, oculta las que eligió no ver
   function copiaAp(a) { return { tema: a.tema || 'auto', color: a.color || 'verde', letra: a.letra || 'normal', ocultar: (a.ocultar || []).slice() }; }
@@ -1444,6 +1437,7 @@
   $('bSaldo').addEventListener('keydown', function (e) { if (e.key === 'Enter') guardarBanco(); });
   $('abrirCompartir').onclick = abrirCompartir;
   $('abrirApariencia').onclick = abrirApariencia;
+  $('abrirGraficos').onclick = abrirGraficos;
   $('apGuardar').onclick = guardarApariencia;
   $('cCopiar').onclick = copiarLink;
   $('cMandar').onclick = mandarLink;
@@ -1468,7 +1462,7 @@
   window.addEventListener('online', function () { if (SES) { enviarCola(); cargar(); } });
   // Al volver a la app desde segundo plano, trae los datos nuevos (ej. el interés de las 10:42)
   function nadaAbierto() { return $('sheet').hidden && $('hist').hidden && $('precios').hidden && $('fijoForm').hidden
-    && $('bancoForm').hidden && $('compartir').hidden && $('apariencia').hidden; }
+    && $('bancoForm').hidden && $('compartir').hidden && $('apariencia').hidden && $('graficos').hidden; }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && SES && nadaAbierto()) cargar(); });
   if ('serviceWorker' in navigator) {
     // Cuando se instala una versión nueva de la app, recarga una vez para mostrarla (si no hay un formulario abierto)
