@@ -965,7 +965,7 @@
 
   /* ---------- Historial ---------- */
   var H = null, hCuenta = '';
-  function nombreMes(k) {
+  function mesLargo(k) {
     var p = k.split('-');
     return ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][+p[1] - 1] + ' ' + p[0];
   }
@@ -1013,7 +1013,7 @@
   }
   function renderHist() {
     var sm = $('hMes'); sm.textContent = '';
-    H.meses.forEach(function (k) { var o = el('option', null, nombreMes(k)); o.value = k; o.selected = k === H.mes; sm.appendChild(o); });
+    H.meses.forEach(function (k) { var o = el('option', null, mesLargo(k)); o.value = k; o.selected = k === H.mes; sm.appendChild(o); });
     var cats = [];
     H.movimientos.forEach(function (r) { var c = r.categoria || 'Sin categoría'; if (cats.indexOf(c) < 0) cats.push(c); });
     cats.sort();
