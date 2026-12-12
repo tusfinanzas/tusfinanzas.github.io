@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
@@ -96,6 +97,27 @@ public class MainActivity extends Activity {
                     : getPackageManager().getInstallerPackageName(getPackageName());
                 return "com.android.vending".equals(quien);
             } catch (Exception e) { return false; }
+        }
+
+        /** Manda la planilla de movimientos (exportar a Excel) a Drive, WhatsApp, mail, etc. */
+        @JavascriptInterface
+        public boolean compartirPlanilla(String base64) {
+            try {
+                byte[] datos = Base64.decode(base64, Base64.DEFAULT);
+                try (OutputStream out = new FileOutputStream(new File(getCacheDir(), ArchivoApp.PLANILLA))) { out.write(datos); }
+            } catch (Exception e) { return false; }
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(ArchivoApp.TIPO_PLANILLA);
+                    i.putExtra(Intent.EXTRA_STREAM, ArchivoApp.URI_PLANILLA);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Guardar o mandar la planilla"));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No pude abrir para compartir la planilla.", Toast.LENGTH_LONG).show();
+                }
+            });
+            return true;
         }
 
         /** Manda el instalador de la app (este mismo archivo) por WhatsApp, mail, etc. */
