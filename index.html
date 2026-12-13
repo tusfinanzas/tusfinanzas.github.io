@@ -1185,14 +1185,16 @@
         && (!c || (r.categoria || 'Sin categoría') === c) && (!hCuenta || r.cuenta === hCuenta);
     });
     var filtro = !!(q || c || hCuenta);
-    // Como la hoja de Movimientos: del primer día del mes al último, con el saldo acumulado del mes
-    lista = lista.slice().reverse();
-    var gastos = 0, ingresos = 0, saldo = 0;
+    // El saldo acumulado del mes se calcula del primer día al último, pero la lista se muestra del más nuevo al más viejo
+    var gastos = 0, ingresos = 0, saldo = 0, saldos = [];
+    lista.slice().reverse().forEach(function (r) {
+      if (!r.tr) { if (r.monto < 0) gastos -= r.monto; else ingresos += r.monto; saldo += r.monto; }
+      saldos.unshift(saldo);
+    });
     var ul = $('hLista'); ul.textContent = '';
     if (!lista.length) ul.appendChild(el('div', 'vacio', filtro ? 'No hay movimientos con ese filtro.' : 'No hay movimientos en este mes.'));
-    lista.forEach(function (r) {
-      if (!r.tr) { if (r.monto < 0) gastos -= r.monto; else ingresos += r.monto; saldo += r.monto; }
-      ul.appendChild(filaMov(r, function () { cargarHist(H.mes); }, saldo));
+    lista.forEach(function (r, i) {
+      ul.appendChild(filaMov(r, function () { cargarHist(H.mes); }, saldos[i]));
     });
     var bal = ingresos - gastos;
     $('hIng').textContent = ARS.format(ingresos);
