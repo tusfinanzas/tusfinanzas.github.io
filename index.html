@@ -1520,6 +1520,9 @@
   // Gastos contra la inflación: cada mes pasado a pesos de hoy con el índice de precios del INDEC
   function grafInflacion(c) {
     var inf = G.inflacion, m = (inf && inf.meses) || [];
+    // Un mes en que las devoluciones superan a los gastos cuenta como $0, no como gasto negativo
+    var negativos = m.filter(function (x) { return x.gastos < 0; });
+    m = m.map(function (x) { return x.gastos < 0 ? Object.assign({}, x, { gastos: 0, real: 0 }) : x; });
     if (m.length < 2) { c.appendChild(el('div', 'vacio', 'Hace falta al menos un mes completo de gastos para comparar.')); return; }
     var u = m[m.length - 2], a = m.length > 2 ? m[m.length - 3] : null;  // el último mes completo y el anterior
     if (a && a.real > 0) {
@@ -1531,12 +1534,18 @@
         partes.push(' Contra ' + nombreMes(u.mes, true) + ' del año pasado, ' + Math.abs(Math.round(da * 100)) + '% ' + (da >= 0 ? 'más.' : 'menos.'));
       }
       cap(c, partes);
-    } else cap(c, ['En ' + nombreMes(u.mes, true) + ' gastaste ', el('b', null, ARS.format(u.real)), ' en pesos de hoy.']);
+    } else if (u.real > 0) cap(c, ['En ' + nombreMes(u.mes, true) + ' gastaste ', el('b', null, ARS.format(u.real)), ' en pesos de hoy.']);
     barras(c, m, [{ clave: 'gastos', color: 'var(--prev)' }, { clave: 'real', color: 'var(--red)' }]);
     var ley = el('div', 'ley'); ley.style.margin = '8px 2px 0';
     ley.appendChild(el('span', 'p', 'Lo que pagaste')); ley.appendChild(el('span', null, 'En pesos de hoy')); c.appendChild(ley);
     c.appendChild(el('p', 'gNota', 'Usa el índice de precios del INDEC hasta ' + (inf.ultimo ? nombreMes(inf.ultimo, true) + ' ' + inf.ultimo.slice(0, 4) : 'el último dato') +
       '. Los meses que todavía no tienen índice se cuentan sin inflación. El mes actual va por la mitad.'));
+    if (negativos.length) {
+      var nombres = negativos.map(function (x) { return nombreMes(x.mes, true); });
+      var lista = nombres.length > 1 ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1] : nombres[0];
+      c.appendChild(el('p', 'gNota', 'En ' + lista + ' te devolvieron más de lo que gastaste, así que ' +
+        (nombres.length > 1 ? 'esos meses cuentan' : 'ese mes cuenta') + ' como $ 0.'));
+    }
   }
   var GRAFICOS = [['dias', 'Gasto del mes día a día', grafDias], ['cats', 'Gastos por categoría', grafCats],
     ['plata', 'Cómo crece tu plata', grafPlata], ['meses', 'Ingresos y gastos por mes', grafMeses],
